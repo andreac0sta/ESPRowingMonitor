@@ -1,6 +1,6 @@
 # ESP Rowing Monitor — Community FAQ (Enriched for LLM use)
 
-This FAQ consolidates community knowledge from GitHub discussions into dense, LLM-friendly answers. It complements the [official ESP Rowing Monitor documentation](./README.md) by capturing real-world user experiences, troubleshooting workflows, and hardware-specific insights that emerge from community discussions.
+This FAQ consolidates community knowledge from GitHub discussions into dense, LLM-friendly answers. It complements the [official ESP Rowing Monitor documentation](../README.md) by capturing real-world user experiences, troubleshooting workflows, and hardware-specific insights that emerge from community discussions.
 
 ## How to Use This FAQ
 
@@ -415,10 +415,10 @@ Using the e2e simulation tool:
 cmake -S . -B build
 
 # Build e2e target
-./build/build-e2e [ENVIRONMENT NAME]
+./build/test/e2e/build-e2e [ENVIRONMENT NAME]
 
 # Run simulation
-./build/e2e-test.out [deltaTimes.txt] > OUTPUT
+./build/test/e2e/e2e_test.out [deltaTimes.txt] > OUTPUT
 ```
 
 Paraphrases
@@ -449,7 +449,26 @@ What / Why / How
 
 ### Measurement methods
 
-#### Method 1: Swing period method
+#### Method 1: CAD modeling (Most accurate)
+
+If you have CAD software and can model the flywheel geometry:
+
+1. Model the flywheel as accurately as possible
+2. Weigh each component separately and take a note
+3. Assign material density so the component match the the measured weight
+4. Use CAD software to calculate moment of inertia about the rotation axis
+
+#### Method 2: Component-by-component calculation
+
+Calculate inertia by breaking down the flywheel into individual components (disc, spokes, dampers, etc.) and summing their contributions. This approach is detailed in [Dave Vernooy's ErgWare project](https://dvernooy.github.io/projects/ergware/):
+
+1. Identify each component (main disc, fan blades/dampers, hub, etc.)
+2. Calculate each component's contribution using standard moment of inertia formulas
+3. Sum all contributions: $J_{total} = J_{disc} + J_{dampers} + J_{hub} + ...$
+
+This method is practical when you can measure or estimate the mass and geometry of each component. Accuracy is typically within 10-15%.
+
+#### Method 3: Swing period method
 
 1. Remove flywheel from rower (or access it)
 2. Suspend flywheel from its center axis so it can swing freely
@@ -462,24 +481,6 @@ What / Why / How
    - $T$ = swing period (s)
 
 See [ORM discussion on swing period method](https://github.com/laberning/openrowingmonitor/discussions/113) for detailed instructions.
-
-#### Method 2: CAD modeling
-
-If you have CAD software and can model the flywheel geometry:
-
-1. Model the flywheel as accurately as possible
-2. Assign material density
-3. Use CAD software to calculate moment of inertia about the rotation axis
-
-#### Method 3: Component-by-component calculation
-
-Calculate inertia by breaking down the flywheel into individual components (disc, spokes, dampers, etc.) and summing their contributions. This approach is detailed in [Dave Vernooy's ErgWare project](https://dvernooy.github.io/projects/ergware/):
-
-1. Identify each component (main disc, fan blades/dampers, hub, etc.)
-2. Calculate each component's contribution using standard moment of inertia formulas
-3. Sum all contributions: $J_{total} = J_{disc} + J_{dampers} + J_{hub} + ...$
-
-This method is practical when you can measure or estimate the mass and geometry of each component. Accuracy is typically within 10-15%.
 
 #### Method 4: Estimate from similar machines
 
@@ -529,7 +530,7 @@ References:
 
 ## 11) Which ESP32 boards are supported?
 
-**Short answer:** Any ESP32 development board can work but specific board profiles exist for FireBeetle 2, Lolin S3 Mini, DevKit v1, and Waveshare ESP32-S3 Zero. Dual-core ESP32 modules are recommended for better performance.
+**Short answer:** Any ESP32 development board can work but specific board profiles exist for FireBeetle 2, FireBeetle 2 S3, Lolin S3 Mini, DevKit v1, Waveshare ESP32-S3 Zero, and ESP32-S3 Super Mini. Dual-core ESP32 modules are recommended for better performance.
 
 What / Why / How
 
@@ -600,7 +601,7 @@ References:
 
 What / Why / How
 
-- What: For battery-powered setups, the ESP32 enters deep sleep and wakes up when motion is detected by the sensor or a designated wakup pin.
+- What: For battery-powered setups, the ESP32 enters deep sleep and wakes up when motion is detected by the sensor or a designated wakeup pin.
 - Why: Hall sensors consume ~4mA which drains battery; reed switches consume no power (passive component).
 - How: Configure wakeup pin, wire sensor appropriately based on voltage requirements.
 

@@ -1,18 +1,23 @@
 #include <array>
+#include <cstdio>
 #include <string>
 
 #include "esp_check.h"
+#include "esp_err.h"
 #include "esp_mac.h"
 
 #include "Arduino.h"
 
 #include "globals.h"
 
+#include "./utils/configuration.h"
+
 Preferences preferences;
 
 EEPROMService eepromService(preferences);
 OtaUpdaterService otaService;
-PowerManagerService powerManagerService;
+LedService ledService;
+PowerManagerService powerManagerService(ledService);
 
 FlywheelService flywheelService;
 StrokeService strokeService;
@@ -28,7 +33,7 @@ ConnectionManagerCallbacks connectionManagerCallbacks;
 
 BluetoothController bleController(eepromService, otaService, settingsBleService, batteryBleService, deviceInfoBleService, otaBleService, baseMetricsBleService, extendedMetricsBleService, connectionManagerCallbacks);
 
-PeripheralsController peripheralController(bleController, sdCardService, eepromService);
+PeripheralsController peripheralController(bleController, sdCardService, eepromService, ledService);
 StrokeController strokeController(strokeService, flywheelService, eepromService);
 PowerManagerController powerManagerController(powerManagerService);
 

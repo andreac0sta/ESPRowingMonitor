@@ -1,19 +1,26 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <numeric>
+#include <iterator>
 
 #include "driver/gpio.h"
 #include "driver/rtc_io.h"
+#include "soc/gpio_num.h"
 
 #include "Arduino.h"
 #include "ArduinoLog.h"
-#include "FastLED.h"
 
 #include "globals.h"
 
-#include "../configuration.h"
 #include "./power-manager.service.h"
+
+#include "../../peripherals/led/led.service.interface.h"
+#include "../configuration.h"
+
+PowerManagerService::PowerManagerService(ILedService &_ledService)
+    : ledService(_ledService)
+{
+}
 
 unsigned char PowerManagerService::setup() const
 {
@@ -68,10 +75,7 @@ void PowerManagerService::goToSleep() const
     rtc_gpio_pullup_en(wakeupPin);
 
     Log.infoln("Going to sleep mode");
-    if constexpr (Configurations::isRgb)
-    {
-        FastLED.clear(true);
-    }
+    ledService.clear();
     Serial.flush();
     esp_deep_sleep_start();
 }

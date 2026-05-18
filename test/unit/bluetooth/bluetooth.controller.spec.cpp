@@ -1,7 +1,10 @@
 // NOLINTBEGIN(readability-magic-numbers,cppcoreguidelines-avoid-do-while,readability-function-cognitive-complexity)
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "catch2/catch_test_macros.hpp"
+#include "catch2/matchers/catch_matchers.hpp"
 #include "catch2/matchers/catch_matchers_container_properties.hpp"
 #include "catch2/matchers/catch_matchers_range_equals.hpp"
 #include "fakeit.hpp"
@@ -16,7 +19,9 @@
 #include "../../../src/peripherals/bluetooth/ble-services/extended-metrics.service.interface.h"
 #include "../../../src/peripherals/bluetooth/ble-services/ota.service.interface.h"
 #include "../../../src/peripherals/bluetooth/ble-services/settings.service.interface.h"
+#include "../../../src/peripherals/bluetooth/ble.enums.h"
 #include "../../../src/peripherals/bluetooth/bluetooth.controller.h"
+#include "../../../src/peripherals/bluetooth/callbacks/connection-manager.callbacks.interface.h"
 #include "../../../src/rower/stroke.model.h"
 #include "../../../src/utils/EEPROM/EEPROM.service.interface.h"
 #include "../../../src/utils/configuration.h"
@@ -79,8 +84,6 @@ TEST_CASE("BluetoothController", "[peripheral]")
     When(Method(mockExtendedMetricsBleService, getExtendedMetricsClientIds)).AlwaysReturn(emptyClientIds);
     When(Method(mockExtendedMetricsBleService, calculateMtu)).AlwaysReturn(0);
     Fake(Method(mockExtendedMetricsBleService, broadcastDeltaTimes));
-
-    Fake(Method(mockNimBLEService, start));
 
     Fake(Method(mockNimBLEAdvertising, start));
     Fake(Method(mockNimBLEAdvertising, stop));
@@ -305,12 +308,10 @@ TEST_CASE("BluetoothController", "[peripheral]")
             Mock<NimBLEService> mockBatteryNimBLEService;
 
             When(Method(mockSettingsBleService, setup)).AlwaysReturn(&mockBatteryNimBLEService.get());
-            Fake(Method(mockBatteryNimBLEService, start));
 
             bluetoothController.setup();
 
             Verify(Method(mockSettingsBleService, setup).Using(Ne(nullptr)));
-            Verify(Method(mockBatteryNimBLEService, start)).Once();
         }
 
         SECTION("should setup base metrics service")
@@ -318,12 +319,10 @@ TEST_CASE("BluetoothController", "[peripheral]")
             Mock<NimBLEService> mockBaseMetricsNimBLEService;
 
             When(Method(mockBaseMetricsBleService, setup)).AlwaysReturn(&mockBaseMetricsNimBLEService.get());
-            Fake(Method(mockBaseMetricsNimBLEService, start));
 
             bluetoothController.setup();
 
             Verify(Method(mockBaseMetricsBleService, setup).Using(Ne(nullptr), serviceFlag));
-            Verify(Method(mockBaseMetricsNimBLEService, start)).Once();
         }
 
         SECTION("should setup extended BLE metrics service")
@@ -331,12 +330,10 @@ TEST_CASE("BluetoothController", "[peripheral]")
             Mock<NimBLEService> mockExtendedMetricsNimBLEService;
 
             When(Method(mockExtendedMetricsBleService, setup)).AlwaysReturn(&mockExtendedMetricsNimBLEService.get());
-            Fake(Method(mockExtendedMetricsNimBLEService, start));
 
             bluetoothController.setup();
 
             Verify(Method(mockExtendedMetricsBleService, setup)).Once();
-            Verify(Method(mockExtendedMetricsNimBLEService, start)).Once();
         }
 
         SECTION("should setup settings service")
@@ -344,12 +341,10 @@ TEST_CASE("BluetoothController", "[peripheral]")
             Mock<NimBLEService> mockSettingsNimBLEService;
 
             When(Method(mockSettingsBleService, setup)).AlwaysReturn(&mockSettingsNimBLEService.get());
-            Fake(Method(mockSettingsNimBLEService, start));
 
             bluetoothController.setup();
 
             Verify(Method(mockSettingsBleService, setup).Using(Ne(nullptr)));
-            Verify(Method(mockSettingsNimBLEService, start)).Once();
         }
 
         SECTION("should start OTA")
@@ -359,7 +354,6 @@ TEST_CASE("BluetoothController", "[peripheral]")
             Mock<NimBLECharacteristic> mockRxCharacteristic;
 
             When(Method(mockOtaBleService, setup)).AlwaysReturn(&mockOtaService.get());
-            Fake(Method(mockOtaService, start));
 
             bluetoothController.setup();
 
@@ -380,12 +374,10 @@ TEST_CASE("BluetoothController", "[peripheral]")
             Mock<NimBLEService> mockDeviceInfoNimBLEService;
 
             When(Method(mockDeviceInfoBleService, setup)).AlwaysReturn(&mockDeviceInfoNimBLEService.get());
-            Fake(Method(mockDeviceInfoNimBLEService, start));
 
             bluetoothController.setup();
 
             Verify(Method(mockDeviceInfoBleService, setup)).Once();
-            Verify(Method(mockDeviceInfoNimBLEService, start)).Once();
         }
 
         SECTION("should start server")

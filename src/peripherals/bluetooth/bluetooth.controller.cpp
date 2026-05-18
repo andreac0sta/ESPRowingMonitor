@@ -1,15 +1,30 @@
-#include <array>
-#include <numeric>
 #include <string>
 #include <utility>
 
+#include "soc/gpio_num.h"
+
+#include "Arduino.h"
 #include "ArduinoLog.h"
 #include "NimBLEDevice.h"
 
 #include "globals.h"
 
-#include "../../utils/configuration.h"
 #include "./bluetooth.controller.h"
+
+#include "../../rower/stroke.model.h"
+#include "../../utils/EEPROM/EEPROM.service.interface.h"
+#include "../../utils/configuration.h"
+#include "../../utils/enums.h"
+#include "../../utils/ota-updater/ota-updater.service.interface.h"
+#include "./ble-metrics.model.h"
+#include "./ble-services/base-metrics.service.interface.h"
+#include "./ble-services/battery.service.interface.h"
+#include "./ble-services/device-info.service.interface.h"
+#include "./ble-services/extended-metrics.service.interface.h"
+#include "./ble-services/ota.service.interface.h"
+#include "./ble-services/settings.service.interface.h"
+#include "./ble.enums.h"
+#include "./callbacks/connection-manager.callbacks.interface.h"
 
 BluetoothController::BluetoothController(IEEPROMService &_eepromService, IOtaUpdaterService &_otaService, ISettingsBleService &_settingsBleService, IBatteryBleService &_batteryBleService, IDeviceInfoBleService &_deviceInfoBleService, IOtaBleService &_otaBleService, IBaseMetricsBleService &_baseMetricsBleService, IExtendedMetricBleService &_extendedMetricsBleService, IConnectionManagerCallbacks &_connectionManagerCallbacks)
     : eepromService(_eepromService),
@@ -129,26 +144,26 @@ void BluetoothController::setupBleDevice()
 void BluetoothController::setupServices()
 {
     Log.verboseln("Setting up BLE Services");
-    auto *server = NimBLEDevice::getServer();
+    auto *const server = NimBLEDevice::getServer();
 
-    baseMetricsBleService.setup(server, eepromService.getBleServiceFlag())->start();
+    baseMetricsBleService.setup(server, eepromService.getBleServiceFlag());
 
     if constexpr (Configurations::hasExtendedBleMetrics)
     {
-        extendedMetricsBleService.setup(server)->start();
+        extendedMetricsBleService.setup(server);
     }
 
     if constexpr (Configurations::batteryPinNumber != GPIO_NUM_NC)
     {
-        batteryBleService.setup(server)->start();
+        batteryBleService.setup(server);
     }
 
-    settingsBleService.setup(server)->start();
+    settingsBleService.setup(server);
 
-    otaBleService.setup(server)->start();
+    otaBleService.setup(server);
     otaService.begin(otaBleService.getOtaTx());
 
-    deviceInfoBleService.setup(server)->start();
+    deviceInfoBleService.setup(server);
 
     Log.verboseln("Starting BLE Server");
 
@@ -157,7 +172,7 @@ void BluetoothController::setupServices()
 
 void BluetoothController::setupAdvertisement(const std::string &deviceName) const
 {
-    auto *pAdvertising = NimBLEDevice::getAdvertising();
+    auto *const pAdvertising = NimBLEDevice::getAdvertising();
     pAdvertising->setName(deviceName);
 
     switch (eepromService.getBleServiceFlag())

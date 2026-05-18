@@ -1,9 +1,11 @@
 #include <algorithm>
+#include <vector>
 
 #include "NimBLEDevice.h"
 
-#include "../../../utils/enums.h"
 #include "./subscription-manager.callbacks.h"
+
+#include "../../../utils/configuration.h"
 
 SubscriptionManagerCallbacks::SubscriptionManagerCallbacks()
 {
@@ -26,7 +28,7 @@ void SubscriptionManagerCallbacks::onSubscribe([[maybe_unused]] NimBLECharacteri
         last);
 }
 
-const vector<unsigned char> &SubscriptionManagerCallbacks::getClientIds() const
+const std::vector<unsigned char> &SubscriptionManagerCallbacks::getClientIds() const
 {
     return clientIds;
 }

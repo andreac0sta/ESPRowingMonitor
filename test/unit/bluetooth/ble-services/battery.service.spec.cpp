@@ -5,8 +5,7 @@
 #include "../../include/NimBLEDevice.h"
 
 #include "../../../../src/peripherals/bluetooth/ble-services/battery.service.h"
-#include "../../../../src/utils/configuration.h"
-#include "../../../../src/utils/enums.h"
+#include "../../../../src/peripherals/bluetooth/ble.enums.h"
 
 using namespace fakeit;
 
@@ -47,7 +46,7 @@ TEST_CASE("BatteryBleService", "[ble-service]")
                 .Once();
         }
 
-        SECTION("should return the created settings NimBLEService")
+        SECTION("should return the created battery NimBLEService")
         {
             auto *const service = batteryBleService.setup(&mockNimBLEServer.get());
 

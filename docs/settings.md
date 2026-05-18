@@ -62,7 +62,7 @@ This settings enables logging deltaTime values to a connected SD Card.
 
 #### ENABLE_RUNTIME_SETTINGS
 
-Enables changing certain settings at runtime (without recompilation) via the Settings Service BLE endpoint which is then saved to flash on the device (currently support Flywheel inertia and Magic Constant). Note allowing dynamic settings change may have some immaterial performance hit (please see [Limitations](./limitation.md)).
+Enables changing supported settings at runtime without recompilation via the BLE Settings Service. The updated values are persisted in flash and currently cover machine settings, sensor signal settings, drag factor settings, and stroke phase detection settings. These values are loaded on startup, so a device restart is required before the new settings take full effect. Allowing runtime settings has a small performance cost because the compiler can no longer treat these values as compile-time constants. Please see [Limitations](./limitation.md#runtime-settings).
 
 Default: false
 
@@ -109,7 +109,7 @@ It is possible to indicate battery charge via a connected RGB LED (actually some
 
 #### RGB_LED_COLOR_CHANNEL_ORDER
 
-This is the FastLED `EOrder` enum that allows setting the color channel order as some RGB LEDs use GBR instead of RGB order (e.g. Firebeetle2 devboard). Default is `RGB`.
+This is the `EOrder` enum that allows setting the color channel order as some RGB LEDs use GBR instead of RGB order (e.g. Firebeetle2 devboard). Default is `EOrder::RGB`.
 
 #### SD_CARD_CHIP_SELECT_PIN
 
@@ -269,7 +269,7 @@ This setting determines how many consecutive impulses should be analyzed (used) 
 
 #### FLOATING_POINT_PRECISION
 
-This setting controls whether double or float precision should be used in the algorithm. This is important from a performance perspective, as using too many data points will increase loop execution time. Using 14 and a precision of double would require around 4ms to complete calculations. Hence impulses may be missed if they come in quicker than 4ms. For more detail please refer to the README's [Limitations](../README.md#limitations) section.
+This setting controls whether double or float precision should be used in the algorithm. This is important from a performance perspective, as using too many data points will increase loop execution time. Using 14 and a precision of double would require around 4ms to complete calculations. Hence impulses may be missed if they come in quicker than 4ms. For more detail please refer to the [Limitations](./limitation.md) section.
 
 Generally, this setting is controlled by the compiler automatically based on the value of the `IMPULSE_DATA_ARRAY_LENGTH` (below 15 it is set to double, while 15 and above set to float) but may be overwritten by uncommenting/adding `#define FLOATING_POINT_PRECISION PRECISION_DOUBLE)` in the rower profile file. Please note that overwriting is ignored if `IMPULSE_DATA_ARRAY_LENGTH` is 15 or above.
 
@@ -347,17 +347,17 @@ Once the input data is sufficiently cleaned up it is possible to replay a previo
 
 ### Running a simulation
 
-In order to run the simulation, the e2e test needs to be compiled. There is a cmake target to ease the compilation that needs to be run via the `build/build-e2e rowerProfileName-board-id` (or with `custom` as argument in case of using `custom.settings.h` file for settings). The compiled executable will be under `build/run_e2e_test.out`. This file should receive the file path that contains the delta times as parameter (in a CSV format i.e. one number per line).
+In order to run the simulation, first configure the host-side build once with `cmake -S . -B build`. After that, compile the e2e test with `./build/test/e2e/build-e2e environment-name`, where `environment-name` is a PlatformIO environment such as `dynamic-lolinS3-mini` or `kayakFirstBlue-devkit-v1`. If you are using `custom.settings.h`, pass `custom`. The compiled executable is written to `./build/test/e2e/e2e_test.out`.
 
 To run a simulation use the below command:
 
 ```bash
-./build/e2e-test.out path/to/delta-times.csv
+./build/test/e2e/e2e_test.out path/to/delta-times.csv
 ```
 
 So basically, change one setting at a time, note whether the stroke detection improves and then tweak the settings until stroke detection is consistent i.e. the reported number of strokes matches the number of strokes done.
 
-Please note that after changing a setting the executable needs recompiling (i.e. running `build/build-e2e` with correct argument).
+Please note that after changing a setting the executable needs recompiling (i.e. running `build/test/e2e/build-e2e` with correct argument).
 
 ### Calibration Helper Desktop GUI
 
@@ -382,7 +382,7 @@ A cross-platform desktop GUI is available for analyzing and visualizing the simu
 2. Run the e2e simulation with the recorded delta times and pipe the output to a file:
 
    ```bash
-   ./build/e2e-test.out path/to/delta-times.csv > simulation-output.txt
+   ./build/test/e2e/e2e_test.out path/to/delta-times.csv > simulation-output.txt
    ```
 
 3. Open the calibration helper GUI and load the simulation output file
