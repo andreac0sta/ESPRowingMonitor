@@ -72,8 +72,13 @@ void PowerManagerService::goToSleep() const
 
     Log.verboseln("Wake up pin status: %s", pinState == HIGH ? "HIGH" : "LOW");
 
+#ifndef CONFIG_IDF_TARGET_ESP32C3
     esp_sleep_enable_ext0_wakeup(wakeupPin, pinState == HIGH ? LOW : HIGH);
     rtc_gpio_pullup_en(wakeupPin);
+#else
+    esp_sleep_enable_ext1_wakeup(1ULL << wakeupPin, pinState == HIGH ? ESP_EXT1_WAKEUP_ANY_LOW : ESP_EXT1_WAKEUP_ANY_HIGH);
+    gpio_pullup_en(wakeupPin);
+#endif
 
     Log.infoln("Going to sleep mode");
     ledService.clear();
