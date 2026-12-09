@@ -3,7 +3,7 @@ import subprocess
 import sys
 import re
 
-EXPECTED_MAC = "78:1c:3c:f6:69:ac"  # MAC ESPRowingMonitor ESP32
+EXPECTED_MAC = "48:f6:ee:11:5e:a8"  # MAC ESPRowingMonitor ESP32-C3 SuperMini
 
 def check_mac(source, target, env):
     port = env.get("UPLOAD_PORT")
