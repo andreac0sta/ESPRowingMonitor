@@ -8,7 +8,7 @@
 
 // Hardware settings
 // Model C: bobina passiva, 1 impulso per giro del volano
-#define IMPULSES_PER_REVOLUTION 1
+#define IMPULSES_PER_REVOLUTION 2
 #define FLYWHEEL_INERTIA 0.1001  // kg·m² — da calibrare con ergometro reale
 #define SPROCKET_RADIUS 1.4      // cm   — da verificare con ergometro reale
 #define CONCEPT_2_MAGIC_NUMBER 2.8
