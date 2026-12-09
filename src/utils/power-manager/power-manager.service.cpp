@@ -76,8 +76,8 @@ void PowerManagerService::goToSleep() const
     esp_sleep_enable_ext0_wakeup(wakeupPin, pinState == HIGH ? LOW : HIGH);
     rtc_gpio_pullup_en(wakeupPin);
 #else
-    esp_sleep_enable_ext1_wakeup(1ULL << wakeupPin, pinState == HIGH ? ESP_EXT1_WAKEUP_ANY_LOW : ESP_EXT1_WAKEUP_ANY_HIGH);
-    gpio_pullup_en(wakeupPin);
+    gpio_wakeup_enable(wakeupPin, pinState == HIGH ? GPIO_INTR_LOW_LEVEL : GPIO_INTR_HIGH_LEVEL);
+    esp_sleep_enable_gpio_wakeup();
 #endif
 
     Log.infoln("Going to sleep mode");
