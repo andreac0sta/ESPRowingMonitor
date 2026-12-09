@@ -1,4 +1,4 @@
-// NOLINTBEGIN(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while, modernize-type-traits)
+// IWYU pragma: no_include <format>
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wshadow"
 
@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
+#include <functional>
 #include <iterator>
 #include <ranges>
 #include <span>
@@ -15,6 +16,7 @@
 
 #include "catch2/catch_message.hpp"
 #include "catch2/catch_test_macros.hpp"
+#include "catch2/catch_tostring.hpp"
 #include "catch2/matchers/catch_matchers.hpp"
 #include "catch2/matchers/catch_matchers_range_equals.hpp"
 #include "catch2/matchers/catch_matchers_vector.hpp"
@@ -262,7 +264,7 @@ TEST_CASE("ExtendedMetricBleService broadcast", "[ble-service]")
             Fake(
                 OverloadedMethod(mockHandleForcesCharacteristic, setValue, void(const std::span<const std::byte> data)).Matching([&results](const std::span<const std::byte> data)
                                                                                                                                  {
-                    results.emplace_back(data.begin(), data.end());
+                    results.emplace_back(std::cbegin(data), std::cend(data));
 
                     return true; }));
 
@@ -289,7 +291,7 @@ TEST_CASE("ExtendedMetricBleService broadcast", "[ble-service]")
             Fake(
                 OverloadedMethod(mockHandleForcesCharacteristic, setValue, void(const std::span<const std::byte> data)).Matching([&results](const std::span<const std::byte> data)
                                                                                                                                  {
-                        results.emplace_back(data.begin(), data.end());
+                        results.emplace_back(std::cbegin(data), std::cend(data));
                         return true; }));
 
             extendedMetricBleService.broadcastHandleForces(expectedBigHandleForces);
@@ -311,7 +313,7 @@ TEST_CASE("ExtendedMetricBleService broadcast", "[ble-service]")
                 const auto beginOffset = expectedChunkSize * index;
                 auto view = expectedBigHandleForces | std::views::drop(beginOffset) | std::views::take(numOfFloats);
 
-                const auto current = std::vector<float>(view.begin(), view.end());
+                const auto current = std::vector<float>(std::cbegin(view), std::cend(view));
 
                 INFO("Current notify: " << index + 1U);
                 REQUIRE_THAT(current, Catch::Matchers::RangeEquals(parsedHandleForces, [](float first, float second)
@@ -411,4 +413,3 @@ TEST_CASE("ExtendedMetricBleService broadcast", "[ble-service]")
     }
 }
 #pragma GCC diagnostic pop
-// NOLINTEND(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while, modernize-type-traits)

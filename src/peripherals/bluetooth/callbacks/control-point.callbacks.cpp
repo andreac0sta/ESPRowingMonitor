@@ -1,6 +1,6 @@
 #include <array>
 #include <cstring>
-#include <iterator>
+#include <ranges>
 #include <string>
 #include <utility>
 
@@ -20,6 +20,23 @@
 
 using std::array;
 
+namespace
+{
+
+    [[nodiscard]] auto makeResponse(
+        const SettingsOpCodes opCode,
+        const SettingsOpCodes echoedOpCode,
+        const ResponseOpCodes result) noexcept -> array<unsigned char, 3U>
+    {
+        return {
+            std::to_underlying(opCode),
+            std::to_underlying(echoedOpCode),
+            std::to_underlying(result),
+        };
+    }
+
+}
+
 ControlPointCallbacks::ControlPointCallbacks(ISettingsBleService &_settingsBleService, IEEPROMService &_eepromService) : settingsBleService(_settingsBleService), eepromService(_eepromService)
 {
 }
@@ -33,52 +50,52 @@ void ControlPointCallbacks::onWrite(NimBLECharacteristic *const pCharacteristic,
     if (message.size() == 0)
     {
         Log.infoln("Invalid request, no Op Code");
-        array<unsigned char, 3U> errorResponse = {
-            std::to_underlying(SettingsOpCodes::ResponseCode),
-            static_cast<unsigned char>(0),
-            std::to_underlying(ResponseOpCodes::OperationFailed),
-        };
-        pCharacteristic->setValue(errorResponse);
+        pCharacteristic->setValue(makeResponse(SettingsOpCodes::ResponseCode, SettingsOpCodes{0U}, ResponseOpCodes::OperationFailed));
         pCharacteristic->indicate();
 
         return;
     }
 
-    Log.infoln("Op Code: %d; Length: %d", message[0], message.size());
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+    const auto opCode = SettingsOpCodes{message[0]};
 
-    switch (message[0])
+    Log.infoln("Op Code: %d; Length: %d", std::to_underlying(opCode), message.size());
+
+    const auto isFtms = eepromService.getBleServiceFlag() == BleServiceFlag::FtmsService;
+
+    switch (opCode)
     {
 
-    case std::to_underlying(SettingsOpCodes::SetLogLevel):
+    // The case values below are CPS (Cycling Power Service) op code names reused as numeric identifiers for FTMS.
+    case SettingsOpCodes::RequestControlFtms:
+    case SettingsOpCodes::SetCumulativeValue: // FTMS Reset
+    case SettingsOpCodes::RequestChainLength: // FTMS Start or Resume
+    case SettingsOpCodes::SetChainWeight:     // FTMS Stop or Pause
     {
-        Log.infoln("Set LogLevel");
+        Log.infoln("%s Op Code: %d", isFtms ? "Control Not Permitted" : "Not Supported", std::to_underlying(opCode));
 
-        const auto response = processLogLevel(message);
-
-        array<unsigned char, 3U>
-            temp = {
-                std::to_underlying(SettingsOpCodes::ResponseCode),
-                message[0],
-                std::to_underlying(response),
-            };
-
-        pCharacteristic->setValue(temp);
+        pCharacteristic->setValue(makeResponse(
+            isFtms ? SettingsOpCodes::ResponseCodeFtms : SettingsOpCodes::ResponseCode,
+            opCode,
+            isFtms ? ResponseOpCodes::ControlNotPermitted : ResponseOpCodes::UnsupportedOpCode));
     }
     break;
 
-    case std::to_underlying(SettingsOpCodes::ChangeBleService):
+    case SettingsOpCodes::SetLogLevel:
+    {
+        Log.infoln("Set LogLevel");
+        pCharacteristic->setValue(makeResponse(SettingsOpCodes::ResponseCode, opCode, processLogLevel(message)));
+    }
+    break;
+
+    case SettingsOpCodes::ChangeBleService:
     {
         Log.infoln("Change BLE Service");
 
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
         if (message.size() != 2 || !isInBounds(static_cast<unsigned int>(message[1]), 0U, 2U))
         {
-            array<unsigned char, 3U> temp = {
-                std::to_underlying(SettingsOpCodes::ResponseCode),
-                message[0],
-                std::to_underlying(ResponseOpCodes::InvalidParameter),
-            };
-
-            pCharacteristic->setValue(temp);
+            pCharacteristic->setValue(makeResponse(SettingsOpCodes::ResponseCode, opCode, ResponseOpCodes::InvalidParameter));
 
             break;
         }
@@ -88,182 +105,63 @@ void ControlPointCallbacks::onWrite(NimBLECharacteristic *const pCharacteristic,
         return;
     }
 
-    case std::to_underlying(SettingsOpCodes::SetSdCardLogging):
+    case SettingsOpCodes::SetSdCardLogging:
     {
         Log.infoln("Change Sd Card Logging");
-
-        const auto response = processSdCardLogging(message);
-
-        array<unsigned char, 3U> temp = {
-            std::to_underlying(SettingsOpCodes::ResponseCode),
-            message[0],
-            std::to_underlying(response),
-        };
-
-        pCharacteristic->setValue(temp);
+        pCharacteristic->setValue(makeResponse(SettingsOpCodes::ResponseCode, opCode, processSdCardLogging(message)));
     }
     break;
 
-    case std::to_underlying(SettingsOpCodes::SetDeltaTimeLogging):
+    case SettingsOpCodes::SetDeltaTimeLogging:
     {
         Log.infoln("Change deltaTime logging");
-
-        const auto response = processDeltaTimeLogging(message);
-
-        array<unsigned char, 3U> temp = {
-            std::to_underlying(SettingsOpCodes::ResponseCode),
-            message[0],
-            std::to_underlying(response),
-        };
-
-        pCharacteristic->setValue(temp);
+        pCharacteristic->setValue(makeResponse(SettingsOpCodes::ResponseCode, opCode, processDeltaTimeLogging(message)));
     }
     break;
 
-    case std::to_underlying(SettingsOpCodes::SetMachineSettings):
+    case SettingsOpCodes::SetMachineSettings:
     {
         Log.infoln("Change Machine Settings");
-
-        if constexpr (!Configurations::isRuntimeSettingsEnabled)
-        {
-            array<unsigned char, 3U> temp = {
-                std::to_underlying(SettingsOpCodes::ResponseCode),
-                message[0],
-                std::to_underlying(ResponseOpCodes::UnsupportedOpCode),
-            };
-
-            pCharacteristic->setValue(temp);
-
-            break;
-        }
-
-        const auto response = processMachineSettingsChange(message);
-
-        array<unsigned char, 3U> temp = {
-            std::to_underlying(SettingsOpCodes::ResponseCode),
-            message[0],
-            std::to_underlying(response),
-        };
-
-        pCharacteristic->setValue(temp);
-
-        break;
+        pCharacteristic->setValue(makeResponse(SettingsOpCodes::ResponseCode, opCode, processMachineSettingsChange(message)));
     }
+    break;
 
-    case std::to_underlying(SettingsOpCodes::SetSensorSignalSettings):
+    case SettingsOpCodes::SetSensorSignalSettings:
     {
         Log.infoln("Change Sensor Signal Filter Settings");
-
-        if constexpr (!Configurations::isRuntimeSettingsEnabled)
-        {
-            array<unsigned char, 3U> temp = {
-                std::to_underlying(SettingsOpCodes::ResponseCode),
-                message[0],
-                std::to_underlying(ResponseOpCodes::UnsupportedOpCode),
-            };
-
-            pCharacteristic->setValue(temp);
-
-            break;
-        }
-
-        const auto response = processSensorSignalSettingsChange(message);
-
-        array<unsigned char, 3U> temp = {
-            std::to_underlying(SettingsOpCodes::ResponseCode),
-            message[0],
-            std::to_underlying(response),
-        };
-
-        pCharacteristic->setValue(temp);
-
-        break;
+        pCharacteristic->setValue(makeResponse(SettingsOpCodes::ResponseCode, opCode, processSensorSignalSettingsChange(message)));
     }
+    break;
 
-    case std::to_underlying(SettingsOpCodes::SetDragFactorSettings):
+    case SettingsOpCodes::SetDragFactorSettings:
     {
         Log.infoln("Change Drag Factor Settings");
-
-        if constexpr (!Configurations::isRuntimeSettingsEnabled)
-        {
-            array<unsigned char, 3U> temp = {
-                std::to_underlying(SettingsOpCodes::ResponseCode),
-                message[0],
-                std::to_underlying(ResponseOpCodes::UnsupportedOpCode),
-            };
-
-            pCharacteristic->setValue(temp);
-
-            break;
-        }
-
-        const auto response = processDragFactorSettingsChange(message);
-
-        array<unsigned char, 3U> temp = {
-            std::to_underlying(SettingsOpCodes::ResponseCode),
-            message[0],
-            std::to_underlying(response),
-        };
-
-        pCharacteristic->setValue(temp);
-
-        break;
+        pCharacteristic->setValue(makeResponse(SettingsOpCodes::ResponseCode, opCode, processDragFactorSettingsChange(message)));
     }
+    break;
 
-    case std::to_underlying(SettingsOpCodes::SetStrokeDetectionSettings):
+    case SettingsOpCodes::SetStrokeDetectionSettings:
     {
         Log.infoln("Change Stroke Detection Settings");
-
-        if constexpr (!Configurations::isRuntimeSettingsEnabled)
-        {
-            array<unsigned char, 3U> temp = {
-                std::to_underlying(SettingsOpCodes::ResponseCode),
-                message[0],
-                std::to_underlying(ResponseOpCodes::UnsupportedOpCode),
-            };
-
-            pCharacteristic->setValue(temp);
-
-            break;
-        }
-
-        const auto response = processStrokeDetectionSettingsChange(message);
-
-        array<unsigned char, 3U> temp = {
-            std::to_underlying(SettingsOpCodes::ResponseCode),
-            message[0],
-            std::to_underlying(response),
-        };
-
-        pCharacteristic->setValue(temp);
-
-        break;
+        pCharacteristic->setValue(makeResponse(SettingsOpCodes::ResponseCode, opCode, processStrokeDetectionSettingsChange(message)));
     }
+    break;
 
-    case std::to_underlying(SettingsOpCodes::RestartDevice):
+    case SettingsOpCodes::RestartDevice:
     {
         Log.verboseln("Restarting device...");
-
-        array<unsigned char, 3U> temp = {
-            std::to_underlying(SettingsOpCodes::ResponseCode),
-            message[0],
-            std::to_underlying(ResponseOpCodes::Successful),
-        };
-
-        pCharacteristic->setValue(temp);
+        pCharacteristic->setValue(makeResponse(SettingsOpCodes::ResponseCode, opCode, ResponseOpCodes::Successful));
         restartWithDelay(100);
     }
     break;
 
     default:
     {
-        Log.infoln("Not Supported Op Code: %d", message[0]);
-        array<unsigned char, 3U> response = {
-            eepromService.getBleServiceFlag() == BleServiceFlag::FtmsService ? std::to_underlying(SettingsOpCodes::ResponseCodeFtms) : std::to_underlying(SettingsOpCodes::ResponseCode),
-            message[0],
-            std::to_underlying(eepromService.getBleServiceFlag() == BleServiceFlag::FtmsService ? ResponseOpCodes::ControlNotPermitted : ResponseOpCodes::UnsupportedOpCode),
-        };
-        pCharacteristic->setValue(response);
+        Log.infoln("Not Supported Op Code: %d", std::to_underlying(opCode));
+        pCharacteristic->setValue(makeResponse(
+            isFtms ? SettingsOpCodes::ResponseCodeFtms : SettingsOpCodes::ResponseCode,
+            opCode,
+            ResponseOpCodes::UnsupportedOpCode));
     }
     break;
     }
@@ -274,13 +172,20 @@ void ControlPointCallbacks::onWrite(NimBLECharacteristic *const pCharacteristic,
 
 ResponseOpCodes ControlPointCallbacks::processLogLevel(const NimBLEAttValue &message)
 {
-    if (message.size() != 2 || !isInBounds(static_cast<unsigned int>(message[1]), 0U, 6U))
+    if (message.size() != 2)
     {
         return ResponseOpCodes::InvalidParameter;
     }
 
-    Log.infoln("New LogLevel: %d", message[1]);
-    eepromService.setLogLevel(ArduinoLogLevel{message[1]});
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+    const auto logLevel = message[1];
+    if (!isInBounds(static_cast<unsigned int>(logLevel), 0U, 6U))
+    {
+        return ResponseOpCodes::InvalidParameter;
+    }
+
+    Log.infoln("New LogLevel: %d", logLevel);
+    eepromService.setLogLevel(ArduinoLogLevel{logLevel});
 
     settingsBleService.broadcastSettings();
 
@@ -289,14 +194,23 @@ ResponseOpCodes ControlPointCallbacks::processLogLevel(const NimBLEAttValue &mes
 
 ResponseOpCodes ControlPointCallbacks::processSdCardLogging(const NimBLEAttValue &message)
 {
-    if (message.size() != 2 || !isInBounds(static_cast<unsigned int>(message[1]), 0U, 1U))
+    if (message.size() != 2)
     {
-        Log.infoln("Invalid OP command for setting SD Card deltaTime logging, this should be a bool: %d", message[1]);
+        Log.infoln("Invalid OP command for setting SD Card logging, missing parameter (size: %d)", message.size());
 
         return ResponseOpCodes::InvalidParameter;
     }
 
-    const auto shouldEnable = static_cast<bool>(message[1]);
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+    const auto value = static_cast<unsigned int>(message[1]);
+    if (!isInBounds(value, 0U, 1U))
+    {
+        Log.infoln("Invalid OP command for setting SD Card logging, this should be a bool: %d", value);
+
+        return ResponseOpCodes::InvalidParameter;
+    }
+
+    const auto shouldEnable = static_cast<bool>(value);
     Log.infoln("%s SdCard logging", shouldEnable ? "Enable" : "Disable");
     eepromService.setLogToSdCard(shouldEnable);
 
@@ -307,14 +221,23 @@ ResponseOpCodes ControlPointCallbacks::processSdCardLogging(const NimBLEAttValue
 
 ResponseOpCodes ControlPointCallbacks::processDeltaTimeLogging(const NimBLEAttValue &message)
 {
-    if (message.size() != 2 || !isInBounds(static_cast<unsigned int>(message[1]), 0U, 1U))
+    if (message.size() != 2)
     {
-        Log.infoln("Invalid OP command for setting deltaTime logging, this should be a bool: %d", message[1]);
+        Log.infoln("Invalid OP command for setting deltaTime logging, missing parameter (size: %d)", message.size());
 
         return ResponseOpCodes::InvalidParameter;
     }
 
-    const auto shouldEnable = static_cast<bool>(message[1]);
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+    const auto value = static_cast<unsigned int>(message[1]);
+    if (!isInBounds(value, 0U, 1U))
+    {
+        Log.infoln("Invalid OP command for setting deltaTime logging, this should be a bool: %d", value);
+
+        return ResponseOpCodes::InvalidParameter;
+    }
+
+    const auto shouldEnable = static_cast<bool>(value);
 
     Log.infoln("%s deltaTime logging", shouldEnable ? "Enable" : "Disable");
     eepromService.setLogToBluetooth(shouldEnable);
@@ -326,8 +249,11 @@ ResponseOpCodes ControlPointCallbacks::processDeltaTimeLogging(const NimBLEAttVa
 
 void ControlPointCallbacks::processBleServiceChange(const NimBLEAttValue &message, NimBLECharacteristic *const pCharacteristic)
 {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+    const auto newServiceFlag = BleServiceFlag{message[1]};
+
     std::string flagString;
-    switch (BleServiceFlag{message[1]})
+    switch (newServiceFlag)
     {
     case BleServiceFlag::CpsService:
         flagString = "CPS";
@@ -343,9 +269,10 @@ void ControlPointCallbacks::processBleServiceChange(const NimBLEAttValue &messag
     }
 
     Log.infoln("New BLE Service: %s", flagString.c_str());
-    eepromService.setBleServiceFlag(BleServiceFlag{message[1]});
+    eepromService.setBleServiceFlag(newServiceFlag);
     array<unsigned char, 3U> temp = {
         std::to_underlying(SettingsOpCodes::ResponseCode),
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
         message[0],
         std::to_underlying(ResponseOpCodes::Successful)};
     pCharacteristic->setValue(temp);
@@ -359,6 +286,11 @@ void ControlPointCallbacks::processBleServiceChange(const NimBLEAttValue &messag
 
 ResponseOpCodes ControlPointCallbacks::processMachineSettingsChange(const NimBLEAttValue &message)
 {
+    if constexpr (!Configurations::isRuntimeSettingsEnabled)
+    {
+        return ResponseOpCodes::UnsupportedOpCode;
+    }
+
     const auto opCodePayloadSize = 1U;
     if (message.size() != opCodePayloadSize + ISettingsBleService::machineSettingsPayloadSize)
     {
@@ -369,9 +301,10 @@ ResponseOpCodes ControlPointCallbacks::processMachineSettingsChange(const NimBLE
     auto bytePosition = opCodePayloadSize;
 
     float flywheelInertia = 0.0F;
-    std::memcpy(&flywheelInertia, std::next(message.data(), bytePosition), ISettingsBleService::flywheelInertiaPayloadSize);
+    std::memcpy(&flywheelInertia, std::ranges::next(message.data(), bytePosition), ISettingsBleService::flywheelInertiaPayloadSize);
     bytePosition += ISettingsBleService::flywheelInertiaPayloadSize;
 
+    // NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
     const float magicNumber = static_cast<float>(message[bytePosition]) / ISettingsBleService::magicNumberScale;
     bytePosition += ISettingsBleService::magicNumberPayloadSize;
 
@@ -381,6 +314,7 @@ ResponseOpCodes ControlPointCallbacks::processMachineSettingsChange(const NimBLE
     const auto mToCm = 100.0F;
     const float sprocketRadius = static_cast<float>(message[bytePosition] | message[bytePosition + 1] << 8) /
                                  ISettingsBleService::sprocketRadiusScale / mToCm;
+    // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
     const RowerProfile::MachineSettings newMachineSettings{
         .impulsesPerRevolution = impulsesPerRevolution,
@@ -403,6 +337,11 @@ ResponseOpCodes ControlPointCallbacks::processMachineSettingsChange(const NimBLE
 
 ResponseOpCodes ControlPointCallbacks::processSensorSignalSettingsChange(const NimBLEAttValue &message)
 {
+    if constexpr (!Configurations::isRuntimeSettingsEnabled)
+    {
+        return ResponseOpCodes::UnsupportedOpCode;
+    }
+
     const auto opCodePayloadSize = 1U;
     if (message.size() != opCodePayloadSize + ISettingsBleService::sensorSignalSettingsPayloadSize)
     {
@@ -412,9 +351,11 @@ ResponseOpCodes ControlPointCallbacks::processSensorSignalSettingsChange(const N
     }
     auto bytePosition = opCodePayloadSize;
 
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
     const unsigned short rotationDebounce = message[bytePosition] * static_cast<unsigned short>(ISettingsBleService::debounceTimeScale);
     bytePosition += ISettingsBleService::rotationDebouncePayloadSize;
 
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
     const auto rowingStoppedThresholdPeriod = message[bytePosition] * static_cast<unsigned int>(ISettingsBleService::rowingStoppedThresholdScale);
 
     const RowerProfile::SensorSignalSettings newSensorSignalSettings{
@@ -436,6 +377,11 @@ ResponseOpCodes ControlPointCallbacks::processSensorSignalSettingsChange(const N
 
 ResponseOpCodes ControlPointCallbacks::processDragFactorSettingsChange(const NimBLEAttValue &message)
 {
+    if constexpr (!Configurations::isRuntimeSettingsEnabled)
+    {
+        return ResponseOpCodes::UnsupportedOpCode;
+    }
+
     const auto opCodePayloadSize = 1U;
     if (message.size() != opCodePayloadSize + ISettingsBleService::dragFactorSettingsPayloadSize)
     {
@@ -445,6 +391,7 @@ ResponseOpCodes ControlPointCallbacks::processDragFactorSettingsChange(const Nim
     }
     auto bytePosition = opCodePayloadSize;
 
+    // NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
     const auto goodnessOfFitThreshold = static_cast<float>(message[bytePosition]) / ISettingsBleService::goodnessOfFitThresholdScale;
     bytePosition += ISettingsBleService::goodnessOfFitPayloadSize;
 
@@ -458,6 +405,7 @@ ResponseOpCodes ControlPointCallbacks::processDragFactorSettingsChange(const Nim
     bytePosition += ISettingsBleService::upperDragFactorPayloadSize;
 
     const unsigned char dragCoefficientsArrayLength = message[bytePosition];
+    // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
     const RowerProfile::DragFactorSettings newDragFactorSettings{
         .goodnessOfFitThreshold = goodnessOfFitThreshold,
@@ -481,6 +429,11 @@ ResponseOpCodes ControlPointCallbacks::processDragFactorSettingsChange(const Nim
 
 ResponseOpCodes ControlPointCallbacks::processStrokeDetectionSettingsChange(const NimBLEAttValue &message)
 {
+    if constexpr (!Configurations::isRuntimeSettingsEnabled)
+    {
+        return ResponseOpCodes::UnsupportedOpCode;
+    }
+
     const auto opCodePayloadSize = 1U;
     if (message.size() != opCodePayloadSize + ISettingsBleService::strokeSettingsPayloadSize)
     {
@@ -490,6 +443,7 @@ ResponseOpCodes ControlPointCallbacks::processStrokeDetectionSettingsChange(cons
     }
     auto bytePosition = opCodePayloadSize;
 
+    // NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
     const unsigned char impulseAndDetection = message[bytePosition];
     const auto strokeDetectionType = static_cast<StrokeDetectionType>(impulseAndDetection & 0x03);
     const unsigned char impulseDataArrayLength = (impulseAndDetection >> 2U) & 0x1F;
@@ -510,6 +464,7 @@ ResponseOpCodes ControlPointCallbacks::processStrokeDetectionSettingsChange(cons
     bytePosition += ISettingsBleService::minimumStrokeTimesPayloadSize;
 
     const auto driveHandleForcesMaxCapacity = message[bytePosition];
+    // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
     const RowerProfile::StrokePhaseDetectionSettings newStrokeDetectionSettings{
         .strokeDetectionType = strokeDetectionType,

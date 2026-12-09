@@ -1,4 +1,5 @@
 // NOLINTBEGIN
+// IWYU pragma: no_include <format>
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 #pragma once
@@ -203,7 +204,9 @@ public:
 
     virtual NimBLEAttValue getValue() = 0;
 
+    virtual void setValue(const unsigned int s) = 0;
     virtual void setValue(const unsigned short s) = 0;
+    virtual void setValue(const unsigned char s) = 0;
     virtual void setValue(const unsigned char *data, size_t length) = 0;
     virtual void setValue(const std::string s) = 0;
     virtual void setValue(const std::span<const std::byte> s) = 0;

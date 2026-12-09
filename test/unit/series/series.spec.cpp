@@ -1,4 +1,3 @@
-// NOLINTBEGIN(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while)
 #include "catch2/catch_test_macros.hpp"
 #include "catch2/matchers/catch_matchers.hpp"
 #include "catch2/matchers/catch_matchers_floating_point.hpp"
@@ -207,7 +206,7 @@ TEST_CASE("Series")
 
             SECTION("should use default allocator (i.e. double) when new capacity would be below maxCapacity")
             {
-                const auto initialCapacity = (unsigned int)series.capacity();
+                const auto initialCapacity = static_cast<unsigned int>(series.capacity());
                 for (auto i = 0U; i < initialCapacity + 1; ++i)
                 {
                     series.push(0.1);
@@ -242,4 +241,3 @@ TEST_CASE("Series")
         }
     }
 }
-// NOLINTEND(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while)

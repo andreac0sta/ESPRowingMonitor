@@ -1,4 +1,4 @@
-// NOLINTBEGIN(readability-magic-numbers, cppcoreguidelines-avoid-do-while, modernize-type-traits)
+// IWYU pragma: no_include <string>
 #include "catch2/catch_test_macros.hpp"
 #include "fakeit.hpp"
 
@@ -21,6 +21,7 @@ TEST_CASE("BatteryBleService", "[ble-service]")
     When(OverloadedMethod(mockBatteryService, createCharacteristic, NimBLECharacteristic * (const unsigned short, const unsigned int))).AlwaysReturn(&mockBatteryCharacteristic.get());
 
     Fake(OverloadedMethod(mockBatteryCharacteristic, setValue, void(const unsigned short)));
+    Fake(OverloadedMethod(mockBatteryCharacteristic, setValue, void(const unsigned char)));
     Fake(Method(mockBatteryCharacteristic, notify));
 
     BatteryBleService batteryBleService;
@@ -73,4 +74,3 @@ TEST_CASE("BatteryBleService", "[ble-service]")
         Verify(Method(mockBatteryCharacteristic, notify));
     }
 }
-// NOLINTEND(readability-magic-numbers, cppcoreguidelines-avoid-do-while, modernize-type-traits)

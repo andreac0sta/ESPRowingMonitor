@@ -1,6 +1,6 @@
 #pragma once
 
-#include <string>
+#include <string_view>
 
 enum class BleSignalStrength : signed char
 {
@@ -11,14 +11,15 @@ enum class BleSignalStrength : signed char
 
 enum class SettingsOpCodes : unsigned char
 {
-    SetCumulativeValue = 1U,
+    RequestControlFtms = 0U,
+    SetCumulativeValue = 1U, // Reset in FTMS
     UpdateSensorLocation = 2U,
     RequestSupportedSensorLocations = 3U,
     SetCrankLength = 4U,
     RequestCrankLength = 5U,
     SetChainLength = 6U,
-    RequestChainLength = 7U,
-    SetChainWeight = 8U,
+    RequestChainLength = 7U, // Start or Resume in FTMS
+    SetChainWeight = 8U,     // Stop or Pause in FTMS
     RequestChainWeight = 9U,
     SetSpanLength = 10U,
     RequestSpanLength = 11U,
@@ -70,6 +71,8 @@ enum class OtaRequestOpCodes : unsigned char
 class SensorLocations
 {
 public:
+    SensorLocations() = delete;
+
     static constexpr unsigned char Other = 0U;
     static constexpr unsigned char TopOfShoe = 1U;
     static constexpr unsigned char InShoe = 2U;
@@ -92,6 +95,8 @@ public:
 class CSCFeaturesFlags
 {
 public:
+    CSCFeaturesFlags() = delete;
+
     static constexpr unsigned char WheelRevolutionDataSupported = (0x01 << 0U);
     static constexpr unsigned char CrankRevolutionDataSupported = (0x01 << 1U);
     static constexpr unsigned char MultipleSensorLocationSupported = (0x01 << 2U);
@@ -100,6 +105,8 @@ public:
 class LogSettingsFlags
 {
 public:
+    LogSettingsFlags() = delete;
+
     static constexpr unsigned char DeltaTimeLoggingNotSupported = (0x00 << 0U);
     static constexpr unsigned char DeltaTimeLoggingDisabled = (0x01 << 0U);
     static constexpr unsigned char DeltaTimeLoggingEnabled = (0x02 << 0U);
@@ -120,6 +127,8 @@ public:
 class PSCFeaturesFlags
 {
 public:
+    PSCFeaturesFlags() = delete;
+
     static constexpr unsigned int PedalPowerBalanceSupported = (0x01U << 0U);
     static constexpr unsigned int AccumulatedTorqueSupported = (0x01U << 1U);
     static constexpr unsigned int WheelRevolutionDataSupported = (0x01U << 2U);
@@ -151,6 +160,8 @@ public:
 class PSCMeasurementFeaturesFlags
 {
 public:
+    PSCMeasurementFeaturesFlags() = delete;
+
     static constexpr unsigned short PedalPowerBalancePresent = (0x01U << 0U);
     static constexpr unsigned short PedalPowerBalanceReference = (0x01U << 1U);
     static constexpr unsigned short AccumulatedTorquePresent = (0x01U << 2U);
@@ -171,6 +182,8 @@ public:
 class FTMSFeaturesFlags
 {
 public:
+    FTMSFeaturesFlags() = delete;
+
     static constexpr unsigned int AverageSpeedSupported = (0x01U << 0U);
     static constexpr unsigned int CadenceSupported = (0x01U << 1U);
     static constexpr unsigned int TotalDistanceSupported = (0x01U << 2U);
@@ -193,6 +206,8 @@ public:
 class FTMSMeasurementFeaturesFlags
 {
 public:
+    FTMSMeasurementFeaturesFlags() = delete;
+
     static constexpr unsigned short MoreDataPresent = (0x01U << 0U);
     static constexpr unsigned short AverageStrokeRatePresent = (0x01U << 1U);
     static constexpr unsigned short TotalDistancePresent = (0x01U << 2U);
@@ -211,6 +226,8 @@ public:
 class FTMSTypeField
 {
 public:
+    FTMSTypeField() = delete;
+
     static constexpr unsigned short TreadmillSupported = (0x01U << 0U);
     static constexpr unsigned short CrossTrainerSupported = (0x01U << 1U);
     static constexpr unsigned short StepClimberSupported = (0x01U << 2U);
@@ -222,6 +239,8 @@ public:
 class CSCSensorBleFlags
 {
 public:
+    CSCSensorBleFlags() = delete;
+
     static constexpr unsigned short cscFeaturesFlag = CSCFeaturesFlags::CrankRevolutionDataSupported |
                                                       CSCFeaturesFlags::WheelRevolutionDataSupported;
     static constexpr unsigned char cscMeasurementFeaturesFlag = cscFeaturesFlag;
@@ -235,6 +254,8 @@ public:
 class PSCSensorBleFlags
 {
 public:
+    PSCSensorBleFlags() = delete;
+
     static constexpr unsigned short pscMeasurementFeaturesFlag =
         PSCMeasurementFeaturesFlags::CrankRevolutionDataPresent |
         PSCMeasurementFeaturesFlags::WheelRevolutionDataPresent;
@@ -251,35 +272,42 @@ public:
 class FTMSSensorBleFlags
 {
 public:
+    FTMSSensorBleFlags() = delete;
+
     static constexpr unsigned short ftmsMeasurementFeaturesFlag =
         FTMSMeasurementFeaturesFlags::TotalDistancePresent | FTMSMeasurementFeaturesFlags::InstantaneousPacePresent | FTMSMeasurementFeaturesFlags::InstantaneousPowerPresent | FTMSMeasurementFeaturesFlags::ResistanceLevelPresent;
     static constexpr unsigned int ftmsFeaturesFlag =
         FTMSFeaturesFlags::TotalDistanceSupported | FTMSFeaturesFlags::PaceSupported | FTMSFeaturesFlags::ResistanceLevelSupported | FTMSFeaturesFlags::PowerMeasurementSupported;
+    static constexpr unsigned char ftmsStatusStopped = 0x02U;
+    static constexpr unsigned char ftmsStatusStarted = 0x04U;
     static constexpr unsigned short ftmsSvcUuid = 0x1826;
     static constexpr unsigned short ftmsFeaturesUuid = 0x2ACC;
     static constexpr unsigned short rowerDataUuid = 0x2AD1;
     static constexpr unsigned short ftmsControlPointUuid = 0x2AD9;
+    static constexpr unsigned short ftmsStatusUuid = 0x2ADA;
 };
 
 class CommonBleFlags
 {
 public:
+    CommonBleFlags() = delete;
+
     static constexpr unsigned char sensorLocationFlag = SensorLocations::Other;
     static constexpr unsigned short sensorLocationUuid = 0x2A5D;
 
-    inline static const std::string settingsServiceUuid = "56892de1-7068-4b5a-acaa-473d97b02206";
-    inline static const std::string settingsUuid = "54e15528-73b5-4905-9481-89e5184a3364";
-    inline static const std::string strokeDetectionSettingsUuid = "5d9c04cd-dcec-4551-8169-8c81f14d9d9d";
-    inline static const std::string settingsControlPointUuid = "51ba0a00-8853-477c-bf43-6a09c36aac9f";
+    static constexpr std::string_view settingsServiceUuid = "56892de1-7068-4b5a-acaa-473d97b02206";
+    static constexpr std::string_view settingsUuid = "54e15528-73b5-4905-9481-89e5184a3364";
+    static constexpr std::string_view strokeDetectionSettingsUuid = "5d9c04cd-dcec-4551-8169-8c81f14d9d9d";
+    static constexpr std::string_view settingsControlPointUuid = "51ba0a00-8853-477c-bf43-6a09c36aac9f";
 
-    inline static const std::string extendedMetricsServiceUuid = "a72a5762-803b-421d-a759-f0314153da97";
-    inline static const std::string extendedMetricsUuid = "808a0d51-efae-4f0c-b2e0-48bc180d65c3";
-    inline static const std::string handleForcesUuid = "3d9c2760-cf91-41ee-87e9-fd99d5f129a4";
-    inline static const std::string deltaTimesUuid = "ae5d11ea-62f6-4789-b809-6fc93fee92b9";
+    static constexpr std::string_view extendedMetricsServiceUuid = "a72a5762-803b-421d-a759-f0314153da97";
+    static constexpr std::string_view extendedMetricsUuid = "808a0d51-efae-4f0c-b2e0-48bc180d65c3";
+    static constexpr std::string_view handleForcesUuid = "3d9c2760-cf91-41ee-87e9-fd99d5f129a4";
+    static constexpr std::string_view deltaTimesUuid = "ae5d11ea-62f6-4789-b809-6fc93fee92b9";
 
-    inline static const std::string otaServiceUuid = "ed249319-32c3-4e9f-83d7-7bb5aa5d5d4b";
-    inline static const std::string otaRxUuid = "fbac1540-698b-40ff-a34e-f39e5b78d1cf";
-    inline static const std::string otaTxUuid = "b31126a7-a29b-450a-b0c2-c0516f46b699";
+    static constexpr std::string_view otaServiceUuid = "ed249319-32c3-4e9f-83d7-7bb5aa5d5d4b";
+    static constexpr std::string_view otaRxUuid = "fbac1540-698b-40ff-a34e-f39e5b78d1cf";
+    static constexpr std::string_view otaTxUuid = "b31126a7-a29b-450a-b0c2-c0516f46b699";
 
     static constexpr unsigned short batterySvcUuid = 0x180F;
     static constexpr unsigned short batteryLevelUuid = 0x2A19;

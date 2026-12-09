@@ -1,7 +1,7 @@
-// NOLINTBEGIN(readability-magic-numbers,readability-function-cognitive-complexity,cppcoreguidelines-avoid-do-while, clang-analyzer-cplusplus.NewDelete, clang-analyzer-cplusplus.NewDeleteLeaks)
+// IWYU pragma: no_include <string>
+#include <array>
 #include <iterator>
 #include <numeric>
-#include <vector>
 
 #include "catch2/catch_test_macros.hpp"
 #include "fakeit.hpp"
@@ -17,7 +17,7 @@
 
 using namespace fakeit;
 
-const std::vector<unsigned long> deltaTimes = {
+const std::array<unsigned long, 4> deltaTimes = {
     RowerProfile::Defaults::rotationDebounceTimeMin + 2000,
     RowerProfile::Defaults::rotationDebounceTimeMin + 1000,
     RowerProfile::Defaults::rotationDebounceTimeMin + 500,
@@ -80,7 +80,7 @@ TEST_CASE("FlywheelService", "[rower]")
                 .rawImpulseCount = static_cast<unsigned long>(deltaTimes.size()),
                 .deltaTime = deltaTimes.back(),
                 .totalTime = std::accumulate(cbegin(deltaTimes), cend(deltaTimes), 0UL),
-                .totalAngularDisplacement = (2 * PI) / RowerProfile::Defaults::impulsesPerRevolution * (double)deltaTimes.size(),
+                .totalAngularDisplacement = (2 * PI) / RowerProfile::Defaults::impulsesPerRevolution * static_cast<double>(deltaTimes.size()),
                 .cleanImpulseTime = std::accumulate(cbegin(deltaTimes), cend(deltaTimes), 0UL),
                 .rawImpulseTime = std::accumulate(cbegin(deltaTimes), cend(deltaTimes), 0UL),
             };
@@ -215,4 +215,3 @@ TEST_CASE("FlywheelService", "[rower]")
         }
     }
 }
-// NOLINTEND(readability-magic-numbers,readability-function-cognitive-complexity,cppcoreguidelines-avoid-do-while, clang-analyzer-cplusplus.NewDelete, clang-analyzer-cplusplus.NewDeleteLeaks)

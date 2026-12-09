@@ -1,7 +1,10 @@
-// NOLINTBEGIN(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while)
+// IWYU pragma: no_include <format>
+// IWYU pragma: no_include <string>
+#include <functional>
 #include <vector>
 
 #include "catch2/catch_test_macros.hpp"
+#include "catch2/catch_tostring.hpp"
 #include "catch2/matchers/catch_matchers.hpp"
 #include "catch2/matchers/catch_matchers_container_properties.hpp"
 #include "catch2/matchers/catch_matchers_range_equals.hpp"
@@ -304,7 +307,7 @@ TEST_CASE("PeripheralController", "[peripheral]")
 
                     peripheralsController.updateData({});
                     REQUIRE_THAT(resultDeltaTimes, Catch::Matchers::SizeIs(1));
-                    REQUIRE_THAT(resultDeltaTimes[0], Catch::Matchers::IsEmpty());
+                    REQUIRE_THAT(resultDeltaTimes.front(), Catch::Matchers::IsEmpty());
                 }
             }
         }
@@ -386,4 +389,3 @@ TEST_CASE("PeripheralController", "[peripheral]")
         }
     }
 }
-// NOLINTEND(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while)

@@ -1,4 +1,6 @@
-// NOLINTBEGIN(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while)
+// IWYU pragma: no_include <format>
+// IWYU pragma: no_include <string>
+#include <functional>
 #include <vector>
 
 #include "catch2/catch_test_macros.hpp"
@@ -320,7 +322,7 @@ TEST_CASE("BluetoothController", "[callbacks]")
             }
 
             REQUIRE_THAT(resultDeltaTimes, Catch::Matchers::SizeIs(1));
-            REQUIRE_THAT(resultDeltaTimes[0], Catch::Matchers::SizeIs(i));
+            REQUIRE_THAT(resultDeltaTimes.front(), Catch::Matchers::SizeIs(i));
         }
 
         SECTION("reset lastDeltaTimesBroadcastTime after flushing deltaTimes via bluetooth")
@@ -338,4 +340,3 @@ TEST_CASE("BluetoothController", "[callbacks]")
         }
     }
 }
-// NOLINTEND(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while)

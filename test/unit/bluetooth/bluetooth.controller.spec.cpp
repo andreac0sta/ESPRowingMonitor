@@ -1,9 +1,11 @@
-// NOLINTBEGIN(readability-magic-numbers,cppcoreguidelines-avoid-do-while,readability-function-cognitive-complexity)
+// IWYU pragma: no_include <format>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "catch2/catch_test_macros.hpp"
+#include "catch2/catch_tostring.hpp"
 #include "catch2/matchers/catch_matchers.hpp"
 #include "catch2/matchers/catch_matchers_container_properties.hpp"
 #include "catch2/matchers/catch_matchers_range_equals.hpp"
@@ -239,11 +241,11 @@ TEST_CASE("BluetoothController", "[peripheral]")
 
     SECTION("setup method")
     {
-        auto cpsDeviceName = Configurations::deviceName;
+        auto cpsDeviceName = std::string{Configurations::deviceName};
         cpsDeviceName.append(" (CPS)");
-        auto cscDeviceName = Configurations::deviceName;
+        auto cscDeviceName = std::string{Configurations::deviceName};
         cscDeviceName.append(" (CSC)");
-        auto ftmsDeviceName = Configurations::deviceName;
+        auto ftmsDeviceName = std::string{Configurations::deviceName};
         ftmsDeviceName.append(" (FTMS)");
 
         SECTION("should initialize BLE with correct device name")
@@ -449,4 +451,3 @@ TEST_CASE("BluetoothController", "[peripheral]")
         }
     }
 }
-// NOLINTEND(readability-magic-numbers,cppcoreguidelines-avoid-do-while,readability-function-cognitive-complexity)
