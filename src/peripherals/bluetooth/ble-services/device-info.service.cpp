@@ -26,7 +26,11 @@ NimBLEService *DeviceInfoBleService::setup(NimBLEServer *const server) const
         ->setValue(Configurations::serialNumber.empty() ? generateSerial() : std::string{Configurations::serialNumber});
     deviceInfoService
         ->createCharacteristic(CommonBleFlags::firmwareNumberSvcUuid, NIMBLE_PROPERTY::READ)
-        ->setValue(std::string{Configurations::firmwareVersion});
+        ->setValue(std::string{Configurations::firmwareVersion}
+#if defined(FIRMWARE_VERSION_SUFFIX)
+            + "-" + FIRMWARE_VERSION_SUFFIX
+#endif
+        );
     deviceInfoService
         ->createCharacteristic(CommonBleFlags::hardwareRevisionSvcUuid, NIMBLE_PROPERTY::READ)
         ->setValue(std::string{Configurations::hardwareRevision});

@@ -5,6 +5,7 @@
 // NOLINTBEGIN(cppcoreguidelines-macro-usage,cppcoreguidelines-macro-to-enum)
 #define DEVICE_NAME Concept2
 #define MODEL_NUMBER ModelC
+#define FIRMWARE_VERSION_SUFFIX "-lollo1.0"
 
 // Hardware settings
 // Model C: bobina passiva, 1 impulso per giro del volano
