@@ -1,5 +1,7 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdio>
 #include <iterator>
 #include <ranges>
 #include <string>
@@ -248,6 +250,24 @@ void StrokeService::recoveryEnd()
     recoveryTotalAngularDisplacement = rowingTotalAngularDisplacement - recoveryStartAngularDisplacement;
 
     const auto goodnessOfFit = calculateRecoveryGoodnessOfFit();
+
+    if constexpr (Configurations::logCalibration)
+    {
+        const auto slope = static_cast<double>(recoveryDeltaTimes.slope());
+        std::array<char, 200> buffer{};
+        snprintf(buffer.data(), buffer.size(),
+                 "recoveryEnd: dur=%lums pts=%u R2=%.3f slope=%.6f rawDrag=%.1f (lim %.0f-%.0f, R2min %.2f)",
+                 static_cast<unsigned long>(recoveryDuration / 1'000),
+                 static_cast<unsigned int>(recoveryDeltaTimes.size()),
+                 static_cast<double>(goodnessOfFit),
+                 slope,
+                 slope * machineSettings.flywheelInertia / angularDisplacementPerImpulse * 1e6,
+                 static_cast<double>(dragFactorSettings.lowerDragFactorThreshold) * 1e6,
+                 static_cast<double>(dragFactorSettings.upperDragFactorThreshold) * 1e6,
+                 static_cast<double>(dragFactorSettings.goodnessOfFitThreshold));
+        Log.infoln("%s", buffer.data());
+    }
+
     if (goodnessOfFit >= dragFactorSettings.goodnessOfFitThreshold)
     {
         calculateDragCoefficient(goodnessOfFit);
@@ -296,7 +316,7 @@ void StrokeService::updateStrokeState(const RowingDataModels::FlywheelData data)
 
     if constexpr (Configurations::logCalibration)
     {
-        Log.infoln("%.2f,%.2f", cyclicFilter.rawSeries().back(), cyclicFilter.cleanSeries().back());
+        Log.infoln("%D,%D", static_cast<double>(cyclicFilter.rawSeries().back()), static_cast<double>(cyclicFilter.cleanSeries().back()));
     }
 
     auto deltaTime = cyclicFilter.cleanSeries().back();
