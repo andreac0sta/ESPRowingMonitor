@@ -63,7 +63,7 @@ void BaseMetricsBleService::broadcastBaseMetrics(const BleMetricsModel::BleMetri
 
     parameters.data = data;
 
-    const auto coreStackSize = 4'096U;
+    const auto coreStackSize = 2'528U;
 
     xTaskCreatePinnedToCore(
         BaseMetricsBleService::broadcastTask,
@@ -87,7 +87,7 @@ void BaseMetricsBleService::cscTask(void *parameters)
     {
         const auto *const params = static_cast<const BaseMetricsBleService::BaseMetricsParams *>(parameters);
 
-        const auto secInMicroSec = 1e6L;
+        const auto secInMicroSec = 1e6;
         const auto revTime = static_cast<unsigned short>(std::lround((params->data.revTime / secInMicroSec) * 1'024) % USHRT_MAX);
         const auto revCount = static_cast<unsigned int>(std::lround(params->data.distance));
         const auto strokeTime = static_cast<unsigned short>(std::lround((params->data.strokeTime / secInMicroSec) * 1'024) % USHRT_MAX);
@@ -120,7 +120,7 @@ void BaseMetricsBleService::pscTask(void *parameters)
     {
         const auto *const params = static_cast<const BaseMetricsBleService::BaseMetricsParams *>(parameters);
 
-        const auto secInMicroSec = 1e6L;
+        const auto secInMicroSec = 1e6;
         const auto revTime = static_cast<unsigned short>(std::lround((params->data.revTime / secInMicroSec) * 2'048) % USHRT_MAX);
         const auto revCount = static_cast<unsigned int>(std::lround(params->data.distance));
         const auto strokeTime = static_cast<unsigned short>(std::lround((params->data.strokeTime / secInMicroSec) * 1'024) % USHRT_MAX);
@@ -158,7 +158,7 @@ void BaseMetricsBleService::ftmsTask(void *parameters)
     {
         const auto *const params = static_cast<const BaseMetricsBleService::BaseMetricsParams *>(parameters);
 
-        const auto secInMicroSec = 1e6L;
+        const auto secInMicroSec = 1e6;
         const auto dragFactor = static_cast<unsigned short>(std::lround(params->data.dragCoefficient * 1e6));
 
         const auto strokeTimeDelta = ((params->data.strokeTime - params->data.previousStrokeTime) / secInMicroSec / 60U);
