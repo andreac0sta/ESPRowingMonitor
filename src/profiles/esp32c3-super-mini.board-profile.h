@@ -12,7 +12,7 @@
 
 // LED settings
 #define LED_BLINK_FREQUENCY 1'000
-#define LED_PIN GPIO_NUM_8 // Built-in LED on ESP32-C3 SuperMini
+#define LED_PIN GPIO_NUM_NC
 #define IS_RGB false
 
 // Hardware settings
