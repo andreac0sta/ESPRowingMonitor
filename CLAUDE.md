@@ -198,15 +198,22 @@ I CSV con 3 colonne (formato legacy senza `phase`) sono ancora compatibili.
 ### ✅ Completato
 - Toolchain PlatformIO funzionante su Ubuntu 24.04
 - Profilo `concept2modelC.rower-profile.h` creato con tutti i parametri
-- Environment `concept2modelC-devkit-v1` aggiunto a `platformio.ini`
+- Environment `concept2modelC-devkit-v1` (ESP32 classic) e `concept2modelC-esp32c3-super-mini` aggiunti a `platformio.ini`
+- Board profile `esp32c3-super-mini.board-profile.h` creato (board: `nologo_esp32c3_super_mini`)
+- Fix deep sleep ESP32-C3: `gpio_wakeup` al posto di `ext0`/`ext1`
+- Firmware ESPRowingMonitor 7.2.0 flashato su ESP32-C3 SuperMini (MAC: `9c:cc:01:99:d8:90`)
+- `IMPULSES_PER_REVOLUTION=2` impostato nel profilo concept2 (branch `restart`)
 - Simulatore aggiornato con fisica reale del volano (drive/recovery espliciti)
 - remo-analyzer aggiornato per formato 4 colonne con fase D/R
-- Collegamento GPIO18→GPIO13 + GND verificato
 
-### ⏳ Da completare (setup simulatore)
-- Flashare firmware `concept2modelC-devkit-v1` su ESP32 #1 (USB0)
-- Flashare simulatore aggiornato su ESP32 #2 (USB1)
-- Verificare watt non-zero nella WebGUI con il nuovo simulatore
+### ⏳ Da fare (richiede accesso all'ergometro fisico)
+1. Verificare connessione BLE dalla WebGUI
+2. Misurare tensione AC bobina Model C con multimetro durante rotazione volano
+3. Costruire circuito LM393 su breadboard
+4. Verificare uscita digitale pulita con oscilloscopio/multimetro
+5. Collegare ESP32-C3 e testare con ergometro reale
+6. Calibrare parametri profilo (FLYWHEEL_INERTIA, SPROCKET_RADIUS, IMPULSES_PER_REVOLUTION)
+7. Valutare PCB dedicato
 
 ### ⏳ Da fare (richiede accesso all'ergometro fisico)
 1. Misurare tensione AC bobina Model C con multimetro durante rotazione volano
