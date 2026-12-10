@@ -63,7 +63,7 @@ void BaseMetricsBleService::broadcastBaseMetrics(const BleMetricsModel::BleMetri
 
     parameters.data = data;
 
-    const auto coreStackSize = 2'528U;
+    const auto coreStackSize = 5'120U;
 
     xTaskCreatePinnedToCore(
         BaseMetricsBleService::broadcastTask,
