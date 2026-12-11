@@ -1,6 +1,6 @@
 ---
 title: "Guida al collaudo — Monitor BLE per Concept2 Model C"
-subtitle: "Versione firmware: ESPRowingMonitor 7.2.0 (branch restart)"
+subtitle: "Versione guida 1.1 · Firmware ESPRowingMonitor 7.2.0 (branch restart) · WebGUI 7.2.0-lollo.1"
 ---
 
 # A cosa serve questa guida

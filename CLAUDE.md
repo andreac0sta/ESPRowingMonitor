@@ -1,82 +1,79 @@
 # Progetto Remoergometro BLE — CLAUDE.md
 
 ## Obiettivo
-Sostituire la centralina (PM) del remoergometro Concept2 Model C con uno smartphone per atleta.
-Ogni atleta connette il sensore al proprio smartphone via BLE e visualizza i dati di allenamento.
+Sostituire centralina (PM) remoergometro Concept2 Model C con smartphone per atleta.
+Ogni atleta connette sensore a proprio smartphone via BLE, visualizza dati allenamento.
 
-## Architettura del sistema
+## Architettura
 
 ```
-Sensore bobina (Model C)
+Sensore Concept2 Model C
         ↓
-Circuito condizionamento (LM393)
-        ↓
-ESP32 DevKit V1 — firmware ESPRowingMonitor
+ESP32-C3 SuperMini — firmware ESPRowingMonitor (branch restart)
         ↓ BLE
-Smartphone atleta — WebGUI (browser Chrome Android)
+Smartphone atleta — WebGUI fork (Chrome Android)
 ```
 
 ## Hardware
 
-### Sensore Concept2 Model C
-- Bobina passiva 2 fili, ~105Ω
-- Genera segnale AC ~0.5V a regime di allenamento
-- 1 impulso per giro del volano (~20Hz durante la remata)
-- Cadenza atleta: ~0.5Hz (modulazione del duty cycle)
+### ESP32-C3 SuperMini (scheda attuale)
+- Board PlatformIO: `nologo_esp32c3_super_mini`, profilo `src/profiles/esp32c3-super-mini.board-profile.h`
+- Sensore su **GPIO3** (`INPUT_PULLUP`, interrupt FALLING). GPIO **non** tollerante 5V.
+- Collegamento collaudo: 5V = alimentazione sensore, G = massa, 3 = segnale.
+  ⚠️ Da verificare: tensione segnale con sensore alimentato a 5V (deve restare ≤3.3V).
+- Serial via USB CDC (`/dev/ttyACM0`)
+- 3 schede uguali, 2 in uso. MAC noto: `9c:cc:01:99:d8:90`
+- Fix deep sleep C3: `gpio_wakeup` al posto di `ext0`/`ext1`
 
-### Circuito condizionamento segnale
-- C1: 100nF ceramico (accoppiamento AC, blocca la DC)
-- U1: LM393 comparatore (soglia ~0.15-0.20V)
-- RV1: trimmer 10kΩ (regolazione soglia)
-- R1: 10kΩ (divisore tensione)
-- R3: 10kΩ pull-up sull'uscita LM393
-- Protezione: diodo zener 3.3V sull'ingresso se bobina genera picchi elevati
+### Sensore Concept2 Model C (originale)
+- Bobina passiva 2 fili, ~105Ω, segnale AC ~0.5V a regime
+- 1 impulso/giro volano (~20Hz in remata)
+- Ipotesi condizionamento se serve: AC coupling 100nF + comparatore LM393 (soglia ~0.15-0.20V, trimmer 10kΩ, pull-up 10kΩ), zener 3.3V su ingresso
 
-### ESP32
-- Board: DOIT ESP32 DEVKIT V1
-- GPIO sensore: **GPIO13** (definito in `src/profiles/devkit-v1.board-profile.h`)
-- Alimentazione: 3×AA alcaline → VIN (4.5V, regolatore AMS1117 onboard)
-- Autonomia stimata: 1-2 anni con deep sleep tra sessioni
+### ESP32 DevKit V1 (legacy, usata con simulatore)
+- Env `concept2modelC-devkit-v1`, sensore GPIO13, porta `/dev/ttyUSB0`
 
 ## Firmware: ESPRowingMonitor
 
-### Repository
-```
-https://github.com/Abasz/ESPRowingMonitor
-```
+- Repo: `~/git/ESPRowingMonitor`, origin = fork `andreac0sta/ESPRowingMonitor`, upstream Abasz. Versione 7.2.0.
+- Branch di lavoro: `restart`. Tenere diff vs `master` minimo (serve per confronti con upstream).
 
-### Tool
-- PlatformIO (VS Code extension)
-- Board: `esp32doit-devkit-v1`
-
-### Environment da usare
-```
-concept2modelC-devkit-v1
-```
-Definito in `platformio.ini`:
+### Environment C3
 ```ini
-[env:concept2modelC-devkit-v1]
-extends = devkit-v1-board
+[env:concept2modelC-esp32c3-super-mini]
+extends = esp32c3-super-mini-board
+upload_port = /dev/ttyACM0
 build_flags =
-        ${env.build_flags}
-        ${devkit-v1-board.build_flags}
-        '-D ROWER_PROFILE="profiles/concept2modelC.rower-profile.h"'
+	${env.build_flags}
+	${esp32c3-super-mini-board.build_flags}
+	'-D ROWER_PROFILE="profiles/concept2modelC.rower-profile.h"'
+	-D ENABLE_RUNTIME_SETTINGS=true
+	-D LOG_CALIBRATION=true
+	-D ENABLE_BLUETOOTH_DELTA_TIME_LOGGING=true
+```
+- `ENABLE_RUNTIME_SETTINGS`: parametri modificabili da WebGUI (Settings → Rowing), salvati in EEPROM, sovrascrivono profilo.
+- `LOG_CALIBRATION`: log seriale `recoveryEnd: dur=… pts=… R2=… slope=… rawDrag=…` per diagnosi drag factor.
+- `ENABLE_BLUETOOTH_DELTA_TIME_LOGGING`: WebGUI General → Delta Times: Bluetooth; export dal Logbook (JSON → `session.json` + `deltaTimes.json`).
+- Script `check_mac_concept2.py` (protezione contro flash su scheda sbagliata) **tolto dall'env C3**: faceva sparire la porta. Da ripristinare con MAC delle 3 schede.
+
+### Upload / monitor (li lancia l'utente)
+```bash
+~/.platformio/penv/bin/pio run -e concept2modelC-esp32c3-super-mini --target upload
+~/.platformio/penv/bin/pio device monitor --port /dev/ttyACM0 --baud 115200
 ```
 
-### Profilo Concept2 Model C
-File: `src/profiles/concept2modelC.rower-profile.h` — **già creato e completo**.
-
-Parametri chiave:
+### Profilo `src/profiles/concept2modelC.rower-profile.h`
 ```cpp
-#define IMPULSES_PER_REVOLUTION 1       // bobina passiva, 1 impulso/giro
-#define FLYWHEEL_INERTIA 0.1001         // kg⋅m² — da calibrare con ergometro reale
-#define SPROCKET_RADIUS 1.4             // cm    — da verificare con ergometro reale
+#define IMPULSES_PER_REVOLUTION 2
+#define FLYWHEEL_INERTIA 0.1001  // kg·m² — da calibrare con ergometro reale
+#define SPROCKET_RADIUS 1.4      // cm   — da verificare con ergometro reale
 #define CONCEPT_2_MAGIC_NUMBER 2.8
 #define ROTATION_DEBOUNCE_TIME_MIN 10
 #define ROWING_STOPPED_THRESHOLD_PERIOD 7'000
 #define GOODNESS_OF_FIT_THRESHOLD 0.90
-#define LOWER_DRAG_FACTOR_THRESHOLD 75   // → 75e-6 N·m·s² dopo /1e6 in firmware
-#define UPPER_DRAG_FACTOR_THRESHOLD 250  // → 250e-6 N·m·s²
+#define MAX_DRAG_FACTOR_RECOVERY_PERIOD 6'000
+#define LOWER_DRAG_FACTOR_THRESHOLD 75
+#define UPPER_DRAG_FACTOR_THRESHOLD 250
 #define DRAG_COEFFICIENTS_ARRAY_LENGTH 1
 #define MINIMUM_POWERED_TORQUE 0
 #define MINIMUM_DRAG_TORQUE 0.07
@@ -86,175 +83,87 @@ Parametri chiave:
 #define IMPULSE_DATA_ARRAY_LENGTH 6
 #define DRIVE_HANDLE_FORCES_MAX_CAPACITY 30
 ```
-⚠️ I valori di FLYWHEEL_INERTIA e SPROCKET_RADIUS vanno verificati/calibrati
-con l'ergometro fisico reale.
+Impulsi/giro anche modificabili da WebGUI (runtime settings). Per collaudo: 2.
 
-### Note sui threshold drag factor
-Il firmware divide `LOWER/UPPER_DRAG_FACTOR_THRESHOLD` per 1e6 prima del confronto
-(`settings.model.h` righe 23-24). Quindi i valori 75 e 250 nel profilo corrispondono
-a k ∈ [75×10⁻⁶, 250×10⁻⁶] N·m·s², che è il range tipico Concept2 (drag factor 75–250).
+### Threshold drag factor
+Firmware divide `LOWER/UPPER_DRAG_FACTOR_THRESHOLD` per 1e6 (`settings.model.h`). 75/250 → k ∈ [75e-6, 250e-6] N·m·s², range tipico Concept2.
+Drag nullo → prima leggere `rawDrag` e `R2` nel log `recoveryEnd`, poi eventualmente toccare soglie.
 
-### Upload
+### Note ESP32-C3 (RISC-V)
+- **Niente `long double`** (es. `1e6L`, `std::lroundl`): `lroundl` di newlib ricorsivo → stack overflow in `notifyClients`. Usare `1e6` / `std::lround`.
+- Non aumentare stack BLE a tentativi: causa era `lroundl`.
+- ArduinoLog 1.2.1: no `%.2f`. Usare `%D`/`%F` o `snprintf`.
+
+## WebGUI (fork)
+
+- Repo: `~/git/ESPRowingMonitor-WebGUI`, origin = `andreac0sta/ESPRowingMonitor-WebGUI` (https), upstream = Abasz.
+- Branch `nuovo-layout`: prima pagina stile display Concept2 PM (`src/app/dashboard/concept2-display/`): tempo, colpi/min, passo /500m, distanza, passo medio, m/colpo, proiezione 30'. Versione `7.2.0-lollo.N`.
+- `master` = copia di upstream. Modifiche UI solo nel branch, toccando file originali il meno possibile.
+- URL pubblicato: https://andreac0sta.github.io/ESPRowingMonitor-WebGUI/
+- Deploy (GitHub Pages, env `github-pages` ammette `master` + `nuovo-layout`):
 ```bash
-~/.platformio/penv/bin/pio run -e concept2modelC-devkit-v1 --target upload --upload-port /dev/ttyUSB0
+gh workflow run deploy-gui.yml -R andreac0sta/ESPRowingMonitor-WebGUI --ref nuovo-layout
 ```
-
-### Monitor seriale
+- Push: SSH non configurato. Usare:
 ```bash
-~/.platformio/penv/bin/pio device monitor --port /dev/ttyUSB0 --baud 1500000
+git -c credential.helper= -c credential.helper='!gh auth git-credential' push
 ```
+- Test: vitest in browser (`npx playwright install chromium` se serve). Lint: eslint + prettier.
+- Android Chrome OK; iPhone Safari no (no Web Bluetooth).
+- Bug noto: modale Settings dopo Save non si chiude (scheda si riavvia) → Save, attendere 5 s, Cancel.
 
-## WebGUI
+## Guida collaudo
 
-### URL
+- Sorgente `docs/guida-collaudo.md` + `guida-collaudo.css`, PDF versionato `docs/guida-collaudo<versione>.pdf` (es. `guida-collaudo1.1.pdf`). Versione anche nel frontmatter del md.
+- Contiene QR code `docs/imgs/qrcode-webgui.png` → URL WebGUI fork.
+- Rigenerare PDF (da `docs/`, aggiornare nome versione):
+```bash
+pandoc guida-collaudo.md -s --metadata lang=it -c guida-collaudo.css --embed-resources -o /tmp/guida.html && wkhtmltopdf --quiet --enable-local-file-access --encoding utf-8 -s A4 -T 15mm -B 15mm -L 15mm -R 15mm /tmp/guida.html guida-collaudo1.1.pdf
 ```
-https://abasz.github.io/ESPRowingMonitor-WebGUI/
-```
-- PWA installabile, funziona offline dopo prima visita
-- Si connette via **Web Bluetooth** direttamente all'ESP32
-- ✅ Android Chrome — funziona
-- ❌ iPhone Safari — Web Bluetooth non supportato (serve app nativa)
+- Manca: destinatario a cui inviare i file.
 
-### Repository WebGUI
-```
-https://github.com/Abasz/ESPRowingMonitor-WebGUI
-```
+## Simulatore e analisi (DevKit V1)
 
-## Simulatore (per test senza ergometro fisico)
-
-### Hardware
-```
-ESP32 simulatore GPIO18  ──── ESP32 monitor GPIO13
-ESP32 simulatore GND     ──── ESP32 monitor GND
-```
-
-### Progetto PlatformIO
-- Cartella: `~/git/simulatoreremoergometro/`
-- Board: `esp32doit-devkit-v1`
-- Porta: `/dev/ttyUSB1`
-
-### Upload simulatore
+- Simulatore: `~/git/simulatoreremoergometro/`, board `esp32doit-devkit-v1`, porta `/dev/ttyUSB1`. GPIO18 → GPIO13 monitor, GND comune.
 ```bash
 ~/.platformio/penv/bin/pio run -e esp32doit-devkit-v1 --target upload --upload-port /dev/ttyUSB1
 ```
+- Fisica volano: drive (33%, ~1s) accelerazione ~13→22Hz; recovery (67%, ~2s) `1/ω' = 1/ω + (k/J)·dt`, `J=0.1001`, `k_drag=150e-6`.
+- Seriale 115200: `timestamp_sec,period_us,freq_hz,phase` (phase `D`/`R`).
+- remo-analyzer `~/git/remo-analyzer/`: `python3 acquire.py --duration 30`, `python3 plot.py [--save]`. CSV in `data/YYYYMMDD_HHMMSS.csv` (3 colonne legacy ancora compatibili).
+- Ruota di prova con magneti: rotazione troppo regolare → R² < 0.90, drag nullo. Normale, non bug firmware.
 
-### Logica simulatore (fisica reale)
-Il simulatore usa la fisica del volano, non una sinusoide:
-- **Drive** (33% del ciclo, ~1s): accelerazione lineare da ~13Hz a ~22Hz
-- **Recovery** (67% del ciclo, ~2s): decelerazione fisica `1/ω' = 1/ω + (k/J)·dt`
+## Stato
 
-Questo produce delta-time quasi linearmente crescenti durante il recovery →
-R² alto nella regressione OLS del firmware → drag factor valido → potenza calcolata.
+### ✅ Fatto
+- Firmware 7.2.0 su C3 #1, BLE stabile (fix `lroundl`), diagnostica drag, delta time via Bluetooth
+- WebGUI fork con layout Concept2, pubblicata
+- Guida collaudo 1.1 con QR
 
-Parametri fisici nel simulatore (devono essere coerenti con il profilo):
-```cpp
-J      = 0.1001f   // inerzia volano [kg·m²]
-k_drag = 150e-6f   // coefficiente drag [N·m·s²]
-```
+### ⏳ Da fare
+1. Flash C3 #2, impulsi a 2 da WebGUI
+2. Verificare tensione segnale sensore (5V → GPIO3)
+3. Collaudo su ergometro reale, analisi `deltaTimes.json`
+4. Calibrare FLYWHEEL_INERTIA, SPROCKET_RADIUS, IMPULSES_PER_REVOLUTION
+5. Ripristinare check MAC per C3
+6. Valutare PCB dedicato
 
-### Formato seriale simulatore
-Output su `/dev/ttyUSB1` @ 115200 baud, una riga per impulso:
-```
-timestamp_sec,period_us,freq_hz,phase
-19.696,45234,22.11,D
-19.741,44891,22.28,R
-```
+### Sviluppi futuri
+- App nativa iOS
+- Multi-atleta, dashboard coach, storico sessioni
 
-| Colonna | Esempio | Significato |
-|---|---|---|
-| `timestamp_sec` | `19.696` | Secondi dall'avvio ESP32 |
-| `period_us` | `45234` | Tempo tra impulsi consecutivi (µs) |
-| `freq_hz` | `22.11` | 1.000.000 / period_us (Hz) |
-| `phase` | `D` / `R` | Drive o Recovery |
+## Logica calcolo potenza
+Firmware misura **tempo tra impulsi consecutivi** (interrupt GPIO), non forma d'onda.
+1. **Recovery**: regressione OLS su delta-time → slope → drag factor k (accettato se R² ≥ soglia e k in range)
+2. **Drive**: potenza = k × (ω_medio)³. Potenza e distanza dipendono da k: drag nullo → watt e m/colpo a 0.
 
-## remo-analyzer (analisi segnale simulatore)
-
-### Cartella
-```
-~/git/remo-analyzer/
-```
-
-### Utilizzo
-```bash
-cd ~/git/remo-analyzer
-
-# Acquisisce 30s di dati dal simulatore
-python3 acquire.py --duration 30
-
-# Visualizza il CSV più recente
-python3 plot.py
-
-# Salva come PNG
-python3 plot.py --save
-```
-
-### Formato CSV prodotto
-`data/YYYYMMDD_HHMMSS.csv` con colonne: `timestamp_sec,period_us,freq_hz,phase`
-
-I CSV con 3 colonne (formato legacy senza `phase`) sono ancora compatibili.
-
-## Stato attuale
-
-### ✅ Completato
-- Toolchain PlatformIO funzionante su Ubuntu 24.04
-- Profilo `concept2modelC.rower-profile.h` creato con tutti i parametri
-- Environment `concept2modelC-devkit-v1` (ESP32 classic) e `concept2modelC-esp32c3-super-mini` aggiunti a `platformio.ini`
-- Board profile `esp32c3-super-mini.board-profile.h` creato (board: `nologo_esp32c3_super_mini`)
-- Fix deep sleep ESP32-C3: `gpio_wakeup` al posto di `ext0`/`ext1`
-- Firmware ESPRowingMonitor 7.2.0 flashato su ESP32-C3 SuperMini (MAC: `9c:cc:01:99:d8:90`)
-- `IMPULSES_PER_REVOLUTION=2` impostato nel profilo concept2 (branch `restart`)
-- Simulatore aggiornato con fisica reale del volano (drive/recovery espliciti)
-- remo-analyzer aggiornato per formato 4 colonne con fase D/R
-
-### ⏳ Da fare (richiede accesso all'ergometro fisico)
-1. Verificare connessione BLE dalla WebGUI
-2. Misurare tensione AC bobina Model C con multimetro durante rotazione volano
-3. Costruire circuito LM393 su breadboard
-4. Verificare uscita digitale pulita con oscilloscopio/multimetro
-5. Collegare ESP32-C3 e testare con ergometro reale
-6. Calibrare parametri profilo (FLYWHEEL_INERTIA, SPROCKET_RADIUS, IMPULSES_PER_REVOLUTION)
-7. Valutare PCB dedicato
-
-### ⏳ Da fare (richiede accesso all'ergometro fisico)
-1. Misurare tensione AC bobina Model C con multimetro durante rotazione volano
-2. Costruire circuito LM393 su breadboard
-3. Verificare uscita digitale pulita con oscilloscopio/multimetro
-4. Collegare all'ESP32 e testare con ergometro reale
-5. Calibrare parametri profilo (FLYWHEEL_INERTIA, SPROCKET_RADIUS)
-6. Valutare se fare PCB dedicato o shield per ESP32
-
-### ⏳ Sviluppi futuri
-- App nativa iOS (Web Bluetooth non supportato su Safari)
-- Multi-atleta: ogni atleta con il proprio ESP32+smartphone
-- Dashboard coach: visione di tutti gli atleti in tempo reale
-- Storico sessioni per atleta
-
-## Note tecniche importanti
-
-### Perché non il jack audio
-- Filtri AGC del telefono distruggono il duty cycle variabile
-- Non tutti i telefoni moderni hanno il jack
-- Segnale AC a 0.5V troppo basso e distorto dopo i filtri
-
-### Perché non sensore bici BLE
-- Overflow: sensori bici progettati per 2-3Hz, ergometro gira a 20Hz
-
-### Logica del calcolo potenza
-ESPRowingMonitor misura il **tempo tra impulsi consecutivi** via interrupt GPIO.
-Non analizza la forma d'onda — solo i deltaT tra fronti.
-
-Pipeline:
-1. **Recovery**: regressione OLS sui delta-time → slope lineare → drag factor k
-2. **Drive**: integrazione della velocità angolare → potenza = k × (ω_medio)³
-
-Il simulatore deve generare una decelerazione **quasi-lineare** durante il recovery
-(condizione necessaria per R² alto e drag factor valido). Una sinusoide non soddisfa
-questa condizione → potenza = 0. La fisica reale `1/ω' = 1/ω + (k/J)·dt` sì.
-
-Documentazione fisica: `https://github.com/laberning/openrowingmonitor/blob/main/docs/physics_openrowingmonitor.md`
+## Perché non jack audio / sensore bici
+- Jack: filtri AGC distruggono segnale, 0.5V troppo basso, jack assente su molti telefoni
+- Sensore bici BLE: progettato per 2-3Hz, volano a 20Hz
 
 ## Riferimenti
 - ESPRowingMonitor: https://github.com/Abasz/ESPRowingMonitor
+- WebGUI upstream: https://github.com/Abasz/ESPRowingMonitor-WebGUI
 - OpenRowingMonitor: https://github.com/JaapvanEkris/openrowingmonitor
 - Physics doc: https://github.com/laberning/openrowingmonitor/blob/main/docs/physics_openrowingmonitor.md
 - Sensore Model C/D: https://dibi-online.com/store/accessori-concept2/101-sensore-modello-d-e.html
