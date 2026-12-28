@@ -16,7 +16,30 @@
 > - log diagnostico del drag factor (`LOG_CALIBRATION`), impostazioni modificabili dalla WebGUI, registrazione dei tempi tra impulsi via Bluetooth;
 > - controllo del MAC prima del flash tolto per il C3 (da ripristinare).
 >
-> Stato (28/12/2026): prime prove sull'ergometro vero (13–17/12). Calcolo di drag, potenza e distanza funzionante quando il numero di impulsi/giro impostato è uguale ai magneti reali (2). Da chiarire: interruzioni del Bluetooth da 7 a 163 s in alcune sessioni, con perdita dei tempi tra impulsi. Da fare: flash della seconda scheda, verifica della tensione del sensore a 5 V su GPIO3, calibrazione di inerzia e raggio del pignone, ripristino del controllo MAC.
+> Stato (28/12/2026): prime prove sull'ergometro vero (13–17/12). Calcolo di drag, potenza e distanza funzionante quando il numero di impulsi/giro impostato è uguale ai magneti reali (2).
+>
+> **Task list**
+>
+> Fatto:
+> - [x] Firmware 7.2.0 su ESP32-C3 #1, crash Bluetooth risolto
+> - [x] Log diagnostico drag factor e registrazione dei tempi tra impulsi via Bluetooth
+> - [x] WebGUI fork con display stile Concept2 PM, pubblicata (7.2.0-lollo.1)
+> - [x] Guida di collaudo 1.1 con QR code
+> - [x] Analisi delle sessioni del 13–17/12
+> - [x] WebGUI aggiornata alle modifiche di Abasz (Angular 22, 7.3.x), solo in locale
+>
+> Da fare:
+> - [ ] Dare a `gh` il permesso `workflow` (`gh auth refresh -h github.com -s workflow`, serve la 2FA)
+> - [ ] Caricare su GitHub i branch firmware `restart` e `sviluppo-lollo`
+> - [ ] Caricare su GitHub `master` e `nuovo-layout` della WebGUI, versione 7.3.1-lollo.1, ripubblicare il sito
+> - [ ] Capire le interruzioni Bluetooth da 7 a 163 s (16–17/12): prova con il telefono vicino alla scheda; se servisse, contatore degli invii falliti nel firmware
+> - [ ] Chiarire quali sessioni avevano 3 impulsi/giro impostati e tenere l'impostazione uguale ai magneti reali
+> - [ ] Verificare la tensione del segnale del sensore alimentato a 5 V su GPIO3 (deve restare ≤ 3,3 V)
+> - [ ] Flash della seconda scheda ESP32-C3, impulsi a 2 dalla WebGUI
+> - [ ] Inserire nella guida il destinatario a cui inviare i file
+> - [ ] Calibrare FLYWHEEL_INERTIA e SPROCKET_RADIUS sull'ergometro vero
+> - [ ] Ripristinare il controllo MAC prima del flash per i C3 (servono i MAC delle 3 schede)
+> - [ ] Valutare un PCB dedicato
 >
 > Il resto di questo file è la documentazione originale di Abasz.
 
