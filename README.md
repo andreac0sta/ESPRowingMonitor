@@ -1,4 +1,25 @@
 
+> **Fork andreac0sta — Concept2 Model C con ESP32-C3 SuperMini**
+>
+> Obiettivo: sostituire il monitor (PM) del Concept2 Model C con uno smartphone per atleta, collegato via Bluetooth a un ESP32-C3 SuperMini.
+>
+> | Cosa | Dove |
+> |---|---|
+> | Branch di lavoro firmware | `restart` (base: ESPRowingMonitor 7.2.0 di Abasz) |
+> | Environment PlatformIO | `concept2modelC-esp32c3-super-mini` (sensore su GPIO3, porta `/dev/ttyACM0`) |
+> | Profilo rower | [`src/profiles/concept2modelC.rower-profile.h`](src/profiles/concept2modelC.rower-profile.h) (2 impulsi/giro) |
+> | WebGUI con display stile Concept2 PM | <https://andreac0sta.github.io/ESPRowingMonitor-WebGUI/> — repo `andreac0sta/ESPRowingMonitor-WebGUI`, branch `nuovo-layout` |
+> | Guida per chi collauda | [`docs/guida-collaudo1.1.pdf`](docs/guida-collaudo1.1.pdf) (sorgente [`docs/guida-collaudo.md`](docs/guida-collaudo.md)) |
+>
+> Modifiche rispetto all'originale:
+> - fix crash Bluetooth su ESP32-C3 (`lroundl` ricorsivo di newlib → `std::lround`);
+> - log diagnostico del drag factor (`LOG_CALIBRATION`), impostazioni modificabili dalla WebGUI, registrazione dei tempi tra impulsi via Bluetooth;
+> - controllo del MAC prima del flash tolto per il C3 (da ripristinare).
+>
+> Stato (28/12/2026): prime prove sull'ergometro vero (13–17/12). Calcolo di drag, potenza e distanza funzionante quando il numero di impulsi/giro impostato è uguale ai magneti reali (2). Da chiarire: interruzioni del Bluetooth da 7 a 163 s in alcune sessioni, con perdita dei tempi tra impulsi. Da fare: flash della seconda scheda, verifica della tensione del sensore a 5 V su GPIO3, calibrazione di inerzia e raggio del pignone, ripristino del controllo MAC.
+>
+> Il resto di questo file è la documentazione originale di Abasz.
+
 # ESP32 Rowing Monitor
 
 The purpose of this project is to provide professional-grade rowing (and other similar ergometer) analytics to indoor rowing machines, similar to the [Open Rowing Monitor Project](https://github.com/laberning/openrowingmonitor) (ORM), but with a much more affordable ESP32 microcontroller.
