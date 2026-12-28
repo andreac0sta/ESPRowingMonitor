@@ -41,6 +41,16 @@
 > - [ ] Ripristinare il controllo MAC prima del flash per i C3 (servono i MAC delle 3 schede)
 > - [ ] Valutare un PCB dedicato
 >
+> Da fare — richieste dal collaudo:
+> - [ ] **Pausa automatica dopo 5 s senza remare.** La WebGUI ha già Settings → General → Auto Session "Start on new stroke, pause when speed reaches zero". La velocità però va a zero solo dopo `ROWING_STOPPED_THRESHOLD_PERIOD` = 7 s (profilo): da portare a 5 s e attivare l'opzione come predefinita nel fork.
+> - [ ] **Spegnimento/standby dopo 5 minuti di inattività.** Il deep sleep c'è già (`DEEP_SLEEP_TIMEOUT` = 2 min nel profilo scheda C3), ma scatta solo se nessun telefono è connesso. Da rivedere: 5 min senza impulsi anche con il telefono collegato.
+> - [ ] **Accensione automatica quando si inizia a remare.** Oggi `WAKEUP_SENSOR_PIN_NUMBER` = `GPIO_NUM_NC`: la scheda non si risveglia dal sensore. Sul C3 GPIO3 può risvegliare dal deep sleep (`gpio_wakeup` già sistemato): da impostare e provare.
+> - [ ] **Dopo il QR, collegamento diretto senza scegliere il dispositivo.** Limite di Chrome: la prima volta la finestra di scelta del Bluetooth è obbligatoria. Dalle volte successive la WebGUI può usare `getDevices()` / `watchAdvertisements()` (già presenti in `erg-connection.service.ts`): da verificare se su Android funzionano senza flag di Chrome.
+> - [ ] **Ricollegamento automatico all'ultimo telefono quando la scheda si riaccende.** Stesso meccanismo del punto sopra (riconnessione già nel codice della WebGUI): da provare sul telefono e correggere se non va.
+> - [ ] **Indicatore della batteria dell'ESP32.** La WebGUI mostra già il livello nella barra in alto. Manca l'hardware: `BATTERY_PIN_NUMBER` = `GPIO_NUM_NC`, serve un partitore di tensione verso un pin ADC. Con alimentatore USB non ha senso: va deciso se la scheda andrà a batteria.
+> - [ ] **Drag factor visibile.** C'è già una scheda "drag factor" nella WebGUI di Abasz, ma il display stile Concept2 non lo mostra: da aggiungere (il PM Concept2 lo mostra in una schermata a parte).
+> - [ ] **Capire perché si perdono letture.** Rigiocare i `deltaTimes` delle sessioni sul PC con il test e2e del firmware (`test/e2e`) e confrontarli con quanto registrato dalla WebGUI.
+>
 > Il resto di questo file è la documentazione originale di Abasz.
 
 # ESP32 Rowing Monitor
