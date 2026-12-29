@@ -49,7 +49,22 @@
 > - [ ] **Ricollegamento automatico all'ultimo telefono quando la scheda si riaccende.** Stesso meccanismo del punto sopra (riconnessione già nel codice della WebGUI): da provare sul telefono e correggere se non va.
 > - [ ] **Indicatore della batteria dell'ESP32.** La WebGUI mostra già il livello nella barra in alto. Manca l'hardware: `BATTERY_PIN_NUMBER` = `GPIO_NUM_NC`, serve un partitore di tensione verso un pin ADC. Con alimentatore USB non ha senso: va deciso se la scheda andrà a batteria.
 > - [ ] **Drag factor visibile.** C'è già una scheda "drag factor" nella WebGUI di Abasz, ma il display stile Concept2 non lo mostra: da aggiungere (il PM Concept2 lo mostra in una schermata a parte).
-> - [ ] **Capire perché si perdono letture.** Rigiocare i `deltaTimes` delle sessioni sul PC con il test e2e del firmware (`test/e2e`) e confrontarli con quanto registrato dalla WebGUI.
+> - [x] **Capire perché si perdono letture.** Fatto il 29/12: 55 sessioni del 13–17/12 rigiocate sul PC con il test e2e del firmware (`test/e2e`, profilo `concept2modelC`). Sulle sessioni del 13/12 i numeri coincidono con quelli del telefono, quindi il test è affidabile. Risultati sotto.
+>
+> Risultati dell'analisi (29/12) e cose da fare:
+> - [ ] **Magneti esattamente opposti (180°).** Il drag si calcola nella fase di ritorno: i tempi tra impulsi devono crescere quasi su una retta, e il firmware accetta il drag solo con R² ≥ 0,90. Se i due magneti non sono opposti i tempi si alternano corto-lungo e l'R² crolla. Differenza tra i magneti sotto 2% → R² 0,98–1,00 (13/12, drag accettato); 2–4% → R² 0,87 (16–17/12, drag spesso scartato); sopra 4% → R² 0,52 (16/12, drag sempre scartato, distanza 0). Riposizionare e rifare una sessione di prova.
+> - [ ] **Impulsi a giro = 2.** Sessioni del 17/12 con impostazione a 3: il telefono segna distanza 0, rigiocate con 2 danno distanza corretta. Il sensore dà sempre 2 impulsi a giro.
+> - [ ] **Sessioni del 16/12 dalle 19:30 alle 19:48:** R² perfetto ma drag grezzo 258, sopra il limite di 250 (`UPPER_DRAG_FACTOR_THRESHOLD`), quindi scartato. Tempi tutti uguali, come con un impulso a giro: montaggio diverso dal solito. Da chiarire.
+> - [ ] **Colpi e distanza ereditati dalla sessione precedente** dopo una riconnessione (es. 121 colpi e 1005 m in 80 s): la WebGUI non separa bene le sessioni quando il firmware continua a contare. Da correggere nella WebGUI.
+> - [ ] **Interruzioni Bluetooth da 7 a 163 s (16–17/12):** non spiegabili dal test, i dati non sono arrivati al telefono. Vedi la voce sopra sulla prova con il telefono vicino.
+> - [ ] Solo come ultima risorsa: abbassare `GOODNESS_OF_FIT_THRESHOLD` da 0,90 a 0,80 (fa passare più drag, anche sbagliati).
+>
+> Come rigiocare una sessione sul PC (serve `g++-14` e CMake ≥ 4):
+> ```bash
+> cmake -S . -B /tmp/build-e2e -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-14 -DCLANG_TIDY_EXE=/bin/true
+> /tmp/build-e2e/test/e2e/build-e2e concept2modelC-esp32c3-super-mini
+> /tmp/build-e2e/test/e2e/e2e_test.out sessione.txt   # un tempo tra impulsi (µs) per riga
+> ```
 >
 > Il resto di questo file è la documentazione originale di Abasz.
 
