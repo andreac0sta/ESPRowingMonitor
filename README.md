@@ -26,16 +26,15 @@
 > - [x] WebGUI fork con display stile Concept2 PM, pubblicata (7.2.0-lollo.1)
 > - [x] Guida di collaudo 1.1 con QR code
 > - [x] Analisi delle sessioni del 13–17/12
-> - [x] WebGUI aggiornata alle modifiche di Abasz (Angular 22, 7.3.x), solo in locale
+> - [x] WebGUI aggiornata alle modifiche di Abasz (Angular 22, 7.3.x)
+> - [x] Permesso `workflow` a `gh`, branch firmware `restart` e `sviluppo-lollo` e WebGUI `master` / `nuovo-layout` su GitHub
+> - [x] WebGUI 7.3.1-lollo.1 pubblicata, con drag factor nel display (riga m/colpo divisa in due: `m/stk` | `drag`, `--` se il firmware non ha un drag valido)
 >
 > Da fare:
-> - [ ] Dare a `gh` il permesso `workflow` (`gh auth refresh -h github.com -s workflow`, serve la 2FA)
-> - [ ] Caricare su GitHub i branch firmware `restart` e `sviluppo-lollo`
-> - [ ] Caricare su GitHub `master` e `nuovo-layout` della WebGUI, versione 7.3.1-lollo.1, ripubblicare il sito
 > - [ ] Capire le interruzioni Bluetooth da 7 a 163 s (16–17/12): prova con il telefono vicino alla scheda; se servisse, contatore degli invii falliti nel firmware
 > - [ ] Chiarire quali sessioni avevano 3 impulsi/giro impostati e tenere l'impostazione uguale ai magneti reali
 > - [ ] Verificare la tensione del segnale del sensore alimentato a 5 V su GPIO3 (deve restare ≤ 3,3 V)
-> - [ ] Flash della seconda scheda ESP32-C3, impulsi a 2 dalla WebGUI
+> - [ ] Seconda scheda ESP32-C3 (MAC `9c:cc:01:7b:93:30`) flashata il 29/12 con `1ec3451`: verificare avvio, Bluetooth e impulsi a 2 dalla WebGUI
 > - [ ] Inserire nella guida il destinatario a cui inviare i file
 > - [ ] Calibrare FLYWHEEL_INERTIA e SPROCKET_RADIUS sull'ergometro vero
 > - [ ] Ripristinare il controllo MAC prima del flash per i C3 (servono i MAC delle 3 schede)
@@ -48,7 +47,7 @@
 > - [ ] **Dopo il QR, collegamento diretto senza scegliere il dispositivo.** Limite di Chrome: la prima volta la finestra di scelta del Bluetooth è obbligatoria. Dalle volte successive la WebGUI può usare `getDevices()` / `watchAdvertisements()` (già presenti in `erg-connection.service.ts`): da verificare se su Android funzionano senza flag di Chrome.
 > - [ ] **Ricollegamento automatico all'ultimo telefono quando la scheda si riaccende.** Stesso meccanismo del punto sopra (riconnessione già nel codice della WebGUI): da provare sul telefono e correggere se non va.
 > - [ ] **Indicatore della batteria dell'ESP32.** La WebGUI mostra già il livello nella barra in alto. Manca l'hardware: `BATTERY_PIN_NUMBER` = `GPIO_NUM_NC`, serve un partitore di tensione verso un pin ADC. Con alimentatore USB non ha senso: va deciso se la scheda andrà a batteria.
-> - [ ] **Drag factor visibile.** C'è già una scheda "drag factor" nella WebGUI di Abasz, ma il display stile Concept2 non lo mostra: da aggiungere (il PM Concept2 lo mostra in una schermata a parte).
+> - [x] **Drag factor visibile.** Aggiunto nel display (7.3.1-lollo.1, 29/12), verificato sul telefono.
 > - [x] **Capire perché si perdono letture.** Fatto il 29/12: 55 sessioni del 13–17/12 rigiocate sul PC con il test e2e del firmware (`test/e2e`, profilo `concept2modelC`). Sulle sessioni del 13/12 i numeri coincidono con quelli del telefono, quindi il test è affidabile. Risultati sotto.
 >
 > Risultati dell'analisi (29/12) e cose da fare:
@@ -58,6 +57,20 @@
 > - [ ] **Colpi e distanza ereditati dalla sessione precedente** dopo una riconnessione (es. 121 colpi e 1005 m in 80 s): la WebGUI non separa bene le sessioni quando il firmware continua a contare. Da correggere nella WebGUI.
 > - [ ] **Interruzioni Bluetooth da 7 a 163 s (16–17/12):** non spiegabili dal test, i dati non sono arrivati al telefono. Vedi la voce sopra sulla prova con il telefono vicino.
 > - [ ] Solo come ultima risorsa: abbassare `GOODNESS_OF_FIT_THRESHOLD` da 0,90 a 0,80 (fa passare più drag, anche sbagliati).
+>
+> **Nota di progetto: scheda "intelligente", telefono solo display** (proposta del 29/12, da approvare prima di scrivere codice)
+>
+> Come funzionano PM5 e sensori di potenza da bici: il calcolo e lo stato dell'allenamento stanno sul dispositivo, il telefono mostra e salva. Se la radio cade, alla riconnessione il display rilegge i totali e non si perde nulla.
+>
+> Oggi la scheda calcola già la fisica (colpi, distanza, potenza, drag, passo istantaneo) e la manda anche sul profilo standard FTMS "Rower Data" (`base-metrics.service.cpp`), con contatori cumulativi. La **sessione** invece la gestisce la WebGUI: avvio/pausa/stop, tempo trascorso, passo medio, proiezione, azzeramento dei contatori, Logbook. Da qui i colpi ereditati e il display fermo durante le interruzioni.
+>
+> Proposta, in modulo firmware separato per limitare i conflitti con Abasz:
+> 1. Sessione nella scheda: avvio al primo colpo, pausa dopo 5 s senza impulsi, tempo trascorso (senza le pause), totali azzerati a ogni nuova sessione. Nel pacchetto FTMS Rower Data aggiungere i campi standard **Elapsed Time**, **Average Pace**, **Average Power** (oggi mancano).
+> 2. Standby dopo 5 min senza impulsi anche col telefono collegato, risveglio dal sensore (GPIO3).
+> 3. WebGUI / app Capacitor: mostra i valori ricevuti invece di calcolarli; alla riconnessione riprende dai totali della scheda.
+> 4. Solo se serve: riepilogo o storico delle sessioni nella memoria flash della scheda, scaricabile dal telefono.
+>
+> I tempi tra impulsi restano un flusso diagnostico a parte, per la calibrazione con la scheda collegata al PC. Vantaggi: robusto alle cadute Bluetooth, comportamento standard, app più semplice, possibili app di terzi FTMS. Costo: firmware più lontano dall'originale, WebGUI da adattare.
 >
 > Come rigiocare una sessione sul PC (serve `g++-14` e CMake ≥ 4):
 > ```bash
