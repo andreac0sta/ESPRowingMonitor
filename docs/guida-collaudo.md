@@ -1,6 +1,6 @@
 ---
 title: "Guida al collaudo — Monitor BLE per Concept2 Model C"
-subtitle: "Versione guida 1.2 · Firmware ESPRowingMonitor 7.2.0 (branch restart) · WebGUI 7.3.1-lollo.1"
+subtitle: "Versione guida 1.3 · Firmware 7.2.0-lollo.2 (FW Version 20261230) · WebGUI 7.3.1-lollo.1"
 ---
 
 # A cosa serve questa guida
@@ -55,6 +55,32 @@ Gli altri piedini restano liberi. Attenzione a non usare il piedino **3.3** al p
 ## Dove leggere il drag factor
 
 Nella WebGUI il drag factor è nella **quinta riga** del display, a destra, con la scritta **drag** (a sinistra ci sono i metri per colpo, **m/stk**). Finché la scheda non ha calcolato un valore valido compare **--**.
+
+# Aggiornare il firmware della scheda
+
+Quando ti mandiamo una nuova versione del programma della scheda (un file che finisce con **.bin**, per esempio `ESPRowingMonitor-concept2modelC-esp32c3-7.2.0-lollo.2-20261230.bin`), puoi installarla dal telefono via Bluetooth, senza computer.
+
+**Prima di iniziare:**
+
+- salva il file `.bin` nel telefono (da WhatsApp, Gmail o Drive: "Salva" / "Scarica", di solito finisce nella cartella **Download**);
+- tieni il telefono **vicino alla scheda** (meno di un metro) e lo schermo **acceso** per tutta la durata;
+- la scheda deve restare alimentata: non staccare il cavo USB.
+
+**Procedura:**
+
+1. Collegati alla scheda (vedi "Collegarsi alla scheda").
+2. Tocca l'icona **ingranaggio** (Settings) e apri la scheda **General**.
+3. In fondo alla pagina c'è la riga **FW Version:** con un numero (la data del firmware installato, per esempio `20261218`). Annotalo.
+4. Accanto a FW Version tocca l'icona **foglio con la freccia in su** ("Upload firmware").
+5. Si apre la scelta dei file di Android: apri **Download** e scegli il file `.bin` ricevuto.
+6. Compare la finestra **"Update in progress"** con la barra di avanzamento e il tempo stimato (ETA). **Non cambiare pagina, non chiudere Chrome, non spegnere lo schermo** finché non finisce (alcuni minuti).
+7. Alla fine compare **"Update complete — Firmware update was successful, device will restart"**: la scheda si riavvia da sola.
+8. Ricollegati con l'icona **Bluetooth** e riapri Settings → General: **FW Version** deve indicare la data del nuovo firmware (per questa versione **20261230**).
+9. Controlla in Settings → Rowing → Machine che **Impulses Per Revolution** sia ancora quello giusto (le impostazioni restano salvate, ma è meglio verificare).
+
+> **Se compare un errore** ("Update error", "Abort error") o la connessione cade a metà: la scheda continua a usare il firmware precedente, non si rompe. Ricollegati e ripeti dal punto 2, con il telefono più vicino.
+>
+> **Attenzione:** se accanto a FW Version compare anche un'altra icona ("Firmware update available"), **non usarla**: installerebbe la versione originale del progetto, senza le nostre modifiche. Usa solo il file che ti mandiamo.
 
 # 1. Impostare gli impulsi per giro
 

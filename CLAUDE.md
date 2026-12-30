@@ -115,11 +115,11 @@ git -c credential.helper= -c credential.helper='!gh auth git-credential' push
 
 ## Guida collaudo
 
-- Sorgente `docs/guida-collaudo.md` + `guida-collaudo.css`, PDF versionato `docs/guida-collaudo<versione>.pdf` (es. `guida-collaudo1.2.pdf`). Versione anche nel frontmatter del md.
+- Sorgente `docs/guida-collaudo.md` + `guida-collaudo.css`, PDF versionato `docs/guida-collaudo<versione>.pdf` (es. `guida-collaudo1.3.pdf`). Versione anche nel frontmatter del md.
 - Contiene QR code `docs/imgs/qrcode-webgui.png` → URL WebGUI fork.
 - Rigenerare PDF (da `docs/`, aggiornare nome versione):
 ```bash
-pandoc guida-collaudo.md -s --metadata lang=it -c guida-collaudo.css --embed-resources -o /tmp/guida.html && wkhtmltopdf --quiet --enable-local-file-access --encoding utf-8 -s A4 -T 15mm -B 15mm -L 15mm -R 15mm /tmp/guida.html guida-collaudo1.2.pdf
+pandoc guida-collaudo.md -s --metadata lang=it -c guida-collaudo.css --embed-resources -o /tmp/guida.html && wkhtmltopdf --quiet --enable-local-file-access --encoding utf-8 -s A4 -T 15mm -B 15mm -L 15mm -R 15mm /tmp/guida.html guida-collaudo1.3.pdf
 ```
 - Manca: destinatario a cui inviare i file.
 
@@ -140,7 +140,7 @@ pandoc guida-collaudo.md -s --metadata lang=it -c guida-collaudo.css --embed-res
 ### ✅ Fatto
 - Firmware 7.2.0 su C3 #1, BLE stabile (fix `lroundl`), diagnostica drag, delta time via Bluetooth
 - WebGUI fork con layout Concept2, pubblicata
-- Guida collaudo 1.2 con QR e prova damper
+- Guida collaudo 1.3 con QR, prova damper e aggiornamento OTA
 
 ### ⏳ Da fare
 1. Flash C3 #2, impulsi a 2 da WebGUI

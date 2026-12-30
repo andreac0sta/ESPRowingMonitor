@@ -9,7 +9,7 @@
 > | Environment PlatformIO | `concept2modelC-esp32c3-super-mini` (sensore su GPIO3, porta `/dev/ttyACM0`) |
 > | Profilo rower | [`src/profiles/concept2modelC.rower-profile.h`](src/profiles/concept2modelC.rower-profile.h) (2 impulsi/giro) |
 > | WebGUI con display stile Concept2 PM | <https://andreac0sta.github.io/ESPRowingMonitor-WebGUI/> — repo `andreac0sta/ESPRowingMonitor-WebGUI`, branch `nuovo-layout` |
-> | Guida per chi collauda | [`docs/guida-collaudo1.2.pdf`](docs/guida-collaudo1.2.pdf) (sorgente [`docs/guida-collaudo.md`](docs/guida-collaudo.md)) |
+> | Guida per chi collauda | [`docs/guida-collaudo1.3.pdf`](docs/guida-collaudo1.3.pdf) (sorgente [`docs/guida-collaudo.md`](docs/guida-collaudo.md)) |
 >
 > Modifiche rispetto all'originale:
 > - fix crash Bluetooth su ESP32-C3 (`lroundl` ricorsivo di newlib → `std::lround`);
@@ -24,7 +24,7 @@
 > - [x] Firmware 7.2.0 su ESP32-C3 #1, crash Bluetooth risolto
 > - [x] Log diagnostico drag factor e registrazione dei tempi tra impulsi via Bluetooth
 > - [x] WebGUI fork con display stile Concept2 PM, pubblicata (7.2.0-lollo.1)
-> - [x] Guida di collaudo 1.2 con QR code e prova del cambio damper
+> - [x] Guida di collaudo 1.3 con QR code, prova del cambio damper e aggiornamento del firmware via Bluetooth (OTA)
 > - [x] Analisi delle sessioni del 13–17/12
 > - [x] WebGUI aggiornata alle modifiche di Abasz (Angular 22, 7.3.x)
 > - [x] Permesso `workflow` a `gh`, branch firmware `restart` e `sviluppo-lollo` e WebGUI `master` / `nuovo-layout` su GitHub
@@ -105,6 +105,14 @@
 > python3 test/e2e/sim/simdamper.py volo '{"asym":0.025}' > /tmp/volo.txt   # scenari: volo, pausa, fisso90, fisso140
 > python3 test/e2e/sim/runsim.py /tmp/volo.txt          # colpo per colpo: R², drag grezzo, ok/scartato, drag mostrato, watt
 > ```
+>
+> **Aggiornamento firmware via Bluetooth (OTA)** per chi collauda, senza PC: WebGUI → Settings → General → icona "Upload firmware" accanto a FW Version → file `.bin` (procedura nella guida 1.3). Preparare il file:
+> ```bash
+> ~/.platformio/penv/bin/pio run -e concept2modelC-esp32c3-super-mini
+> cp .pio/build/concept2modelC-esp32c3-super-mini/firmware.bin release/ESPRowingMonitor-concept2modelC-esp32c3-<versione>-<AAAAMMGG>.bin
+> ```
+> `release/` è esclusa da git (`.git/info/exclude`). FW Version mostrata dalla WebGUI = data di compilazione (AAAAMMGG). Le impostazioni salvate nella scheda restano. Non usare il pulsante "Firmware update available": installa il firmware originale di Abasz (per la C3 SuperMini oggi non ce n'è uno, ma potrebbe arrivare).
+> Versione attuale: **7.2.0-lollo.2**, FW Version 20261230, sha256 `3762a5beae7ee2e26c4600d3f0717424e4bff41c3f88fee5cad45ca9af8d7f25`.
 >
 > Il resto di questo file è la documentazione originale di Abasz.
 
