@@ -133,7 +133,7 @@ Configurations::precision StrokeService::calculateRecoveryGoodnessOfFit() const
 
 void StrokeService::calculateDragCoefficient(Configurations::precision goodnessOfFit)
 {
-    const auto rawNewDragCoefficient = (recoveryDeltaTimes.slope() * machineSettings.flywheelInertia) / angularDisplacementPerImpulse;
+    const auto rawNewDragCoefficient = (recoveryDeltaTimes.slope() * machineSettings.flywheelInertia) / recoveryAngularDisplacement();
 
     if (rawNewDragCoefficient > dragFactorSettings.upperDragFactorThreshold ||
         rawNewDragCoefficient < dragFactorSettings.lowerDragFactorThreshold)
@@ -223,7 +223,14 @@ void StrokeService::recoveryStart()
     recoveryStartTime = rowingTotalTime;
     recoveryStartAngularDisplacement = rowingTotalAngularDisplacement;
     recoveryStartDistance = distance;
-    recoveryDeltaTimes.push(deltaTimes.xAtSeriesBegin(), deltaTimes.yAtSeriesBegin());
+    if (usePairedRecoveryDeltaTimes())
+    {
+        previousRecoveryDeltaTime = deltaTimes.yAtSeriesBegin();
+    }
+    else
+    {
+        recoveryDeltaTimes.push(deltaTimes.xAtSeriesBegin(), deltaTimes.yAtSeriesBegin());
+    }
 
     cyclicFilter.restart();
 }
@@ -235,7 +242,16 @@ void StrokeService::recoveryUpdate()
         return;
     }
 
-    recoveryDeltaTimes.push(deltaTimes.xAtSeriesBegin(), deltaTimes.yAtSeriesBegin());
+    if (usePairedRecoveryDeltaTimes())
+    {
+        const auto currentDeltaTime = deltaTimes.yAtSeriesBegin();
+        recoveryDeltaTimes.push(deltaTimes.xAtSeriesBegin(), currentDeltaTime + previousRecoveryDeltaTime);
+        previousRecoveryDeltaTime = currentDeltaTime;
+    }
+    else
+    {
+        recoveryDeltaTimes.push(deltaTimes.xAtSeriesBegin(), deltaTimes.yAtSeriesBegin());
+    }
 
     const auto adjustedPosition = rawImpulseCount - strokePhaseDetectionSettings.impulseDataArrayLength + 1;
     cyclicFilter.recordRawDatapoint(
@@ -261,7 +277,7 @@ void StrokeService::recoveryEnd()
                  static_cast<unsigned int>(recoveryDeltaTimes.size()),
                  static_cast<double>(goodnessOfFit),
                  slope,
-                 slope * machineSettings.flywheelInertia / angularDisplacementPerImpulse * 1e6,
+                 slope * machineSettings.flywheelInertia / recoveryAngularDisplacement() * 1e6,
                  static_cast<double>(dragFactorSettings.lowerDragFactorThreshold) * 1e6,
                  static_cast<double>(dragFactorSettings.upperDragFactorThreshold) * 1e6,
                  static_cast<double>(dragFactorSettings.goodnessOfFitThreshold));
