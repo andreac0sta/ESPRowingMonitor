@@ -27,7 +27,8 @@ Smartphone atleta — WebGUI fork (Chrome Android)
 
 ### Sensore Concept2 Model C (originale)
 - Bobina passiva 2 fili, ~105Ω, segnale AC ~0.5V a regime
-- 1 impulso/giro volano (~20Hz in remata)
+- Model A/B/C: **3 magneti di fabbrica** nel volano (120°) → 3 impulsi/giro (fonte: c2forum, OpenRowingMonitor). Model D/E: anello a 12 poli. Con 3 impulsi il filtro errore ciclico di Abasz è attivo.
+- Nostro montaggio attuale: sensore Hall (5V, G, GPIO3) su **2 magneti aggiunti** da noi → impostazione 2. Asimmetria 2–4% → drag scartato: corretto con regressione a coppie (vedi README).
 - Ipotesi condizionamento se serve: AC coupling 100nF + comparatore LM393 (soglia ~0.15-0.20V, trimmer 10kΩ, pull-up 10kΩ), zener 3.3V su ingresso
 
 ### ESP32 DevKit V1 (legacy, usata con simulatore)
@@ -114,11 +115,11 @@ git -c credential.helper= -c credential.helper='!gh auth git-credential' push
 
 ## Guida collaudo
 
-- Sorgente `docs/guida-collaudo.md` + `guida-collaudo.css`, PDF versionato `docs/guida-collaudo<versione>.pdf` (es. `guida-collaudo1.1.pdf`). Versione anche nel frontmatter del md.
+- Sorgente `docs/guida-collaudo.md` + `guida-collaudo.css`, PDF versionato `docs/guida-collaudo<versione>.pdf` (es. `guida-collaudo1.2.pdf`). Versione anche nel frontmatter del md.
 - Contiene QR code `docs/imgs/qrcode-webgui.png` → URL WebGUI fork.
 - Rigenerare PDF (da `docs/`, aggiornare nome versione):
 ```bash
-pandoc guida-collaudo.md -s --metadata lang=it -c guida-collaudo.css --embed-resources -o /tmp/guida.html && wkhtmltopdf --quiet --enable-local-file-access --encoding utf-8 -s A4 -T 15mm -B 15mm -L 15mm -R 15mm /tmp/guida.html guida-collaudo1.1.pdf
+pandoc guida-collaudo.md -s --metadata lang=it -c guida-collaudo.css --embed-resources -o /tmp/guida.html && wkhtmltopdf --quiet --enable-local-file-access --encoding utf-8 -s A4 -T 15mm -B 15mm -L 15mm -R 15mm /tmp/guida.html guida-collaudo1.2.pdf
 ```
 - Manca: destinatario a cui inviare i file.
 
@@ -132,13 +133,14 @@ pandoc guida-collaudo.md -s --metadata lang=it -c guida-collaudo.css --embed-res
 - Seriale 115200: `timestamp_sec,period_us,freq_hz,phase` (phase `D`/`R`).
 - remo-analyzer `~/git/remo-analyzer/`: `python3 acquire.py --duration 30`, `python3 plot.py [--save]`. CSV in `data/YYYYMMDD_HHMMSS.csv` (3 colonne legacy ancora compatibili).
 - Ruota di prova con magneti: rotazione troppo regolare → R² < 0.90, drag nullo. Normale, non bug firmware.
+- Simulatore software `test/e2e/sim/` (`simdamper.py` genera delta time con damper variabile e magneti asimmetrici, `runsim.py` riassume il replay e2e colpo per colpo). Vedi README.
 
 ## Stato
 
 ### ✅ Fatto
 - Firmware 7.2.0 su C3 #1, BLE stabile (fix `lroundl`), diagnostica drag, delta time via Bluetooth
 - WebGUI fork con layout Concept2, pubblicata
-- Guida collaudo 1.1 con QR
+- Guida collaudo 1.2 con QR e prova damper
 
 ### ⏳ Da fare
 1. Flash C3 #2, impulsi a 2 da WebGUI

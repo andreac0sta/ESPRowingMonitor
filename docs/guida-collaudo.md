@@ -1,6 +1,6 @@
 ---
 title: "Guida al collaudo — Monitor BLE per Concept2 Model C"
-subtitle: "Versione guida 1.1 · Firmware ESPRowingMonitor 7.2.0 (branch restart) · WebGUI 7.2.0-lollo.1"
+subtitle: "Versione guida 1.2 · Firmware ESPRowingMonitor 7.2.0 (branch restart) · WebGUI 7.3.1-lollo.1"
 ---
 
 # A cosa serve questa guida
@@ -12,7 +12,7 @@ Durante il collaudo ti chiediamo di:
 - collegare il sensore alla scheda;
 - controllare un'impostazione (impulsi per giro);
 - attivare la registrazione dei dati grezzi;
-- eseguire 3 prove di remata;
+- eseguire 4 prove di remata;
 - inviarci i file registrati.
 
 A parte il collegamento del sensore non serve nessun computer: basta lo smartphone.
@@ -51,6 +51,10 @@ Gli altri piedini restano liberi. Attenzione a non usare il piedino **3.3** al p
 2. In alto a destra tocca l'icona **Bluetooth** ("Connect ESPRM").
 3. Nell'elenco scegli il dispositivo **Concept2** e conferma con il pulsante in basso (**Accoppia** o **Associa**, dipende dalla versione di Chrome).
 4. Quando l'icona smette di lampeggiare, la scheda è collegata.
+
+## Dove leggere il drag factor
+
+Nella WebGUI il drag factor è nella **quinta riga** del display, a destra, con la scritta **drag** (a sinistra ci sono i metri per colpo, **m/stk**). Finché la scheda non ha calcolato un valore valido compare **--**.
 
 # 1. Impostare gli impulsi per giro
 
@@ -113,14 +117,14 @@ Ogni coppia Start/Stop crea una sessione separata nel registro (Logbook). Annota
 
 # 4. Piano di collaudo
 
-Fai le 3 prove in quest'ordine, con una sessione (Start → Stop) per ciascuna.
+Fai le 4 prove in quest'ordine, con una sessione (Start → Stop) per ciascuna.
 
 **Il damper.** È la leva sul lato della carcassa del volano, con una scala numerata da 1 a 10. Apre e chiude le prese d'aria del volano:
 
 - numero alto: entra più aria, il volano frena di più e la remata è più "pesante";
 - numero basso: remata più leggera.
 
-Il software misura proprio questa frenata (il **drag factor**), quindi cambiando il damper cambiano i valori. Per il collaudo mettilo su **5** e **non toccarlo per tutte e 3 le prove**. Se per qualche motivo usi un'altra posizione, annotala nella scheda in fondo.
+Il software misura proprio questa frenata (il **drag factor**), quindi cambiando il damper cambiano i valori. Per le prove 1, 2 e 3 mettilo su **5** e **non toccarlo**. Solo nella prova 4 si cambia. Se per qualche motivo usi un'altra posizione, annotala nella scheda in fondo.
 
 ## Prova 1 — Connessione e conteggio colpi (1 minuto)
 
@@ -162,6 +166,34 @@ Il software misura proprio questa frenata (il **drag factor**), quindi cambiando
 - durante i 30 secondi di pausa i colpi non aumentano;
 - alla ripresa i dati ripartono **senza riconnettersi** manualmente.
 
+## Prova 4 — Cambio del damper (circa 4 minuti)
+
+Serve a capire se il drag factor segue i cambi del damper come il monitor Concept2. **Fai tutta la prova in un'unica sessione**: un solo Start all'inizio e un solo Stop alla fine.
+
+**Cosa fare:** damper su **1**, Start, poi a ritmo moderato e costante (circa 20 colpi/min):
+
+1. 1 minuto con damper su **1**;
+2. fermati qualche secondo, porta il damper su **5**, 1 minuto di remata;
+3. fermati qualche secondo, riporta il damper su **1**, 1 minuto di remata;
+4. continua ancora 1 minuto su **1**;
+5. Stop.
+
+**Alla fine di ogni minuto** annota nella tabella il drag factor della WebGUI e quello del monitor Concept2.
+
+| Minuto | Damper | Drag WebGUI | Drag Concept2 |
+|---|---|---|---|
+| 1 | 1 |  |  |
+| 2 | 5 |  |  |
+| 3 | 1 |  |  |
+| 4 | 1 |  |  |
+
+**Esito atteso:**
+
+- con damper 5 il drag factor è più alto che con damper 1, sia nella WebGUI sia sul Concept2;
+- nei minuti 3 e 4 il drag factor della WebGUI torna vicino al valore del minuto 1, come quello del Concept2.
+
+*Se la WebGUI non torna al valore iniziale è proprio il difetto che stiamo cercando: completa comunque la prova e invia i file.*
+
 ## Scheda da compilare
 
 | Prova | Ora inizio | Esito (OK / Non OK) | Note (valori letti, anomalie) |
@@ -169,9 +201,10 @@ Il software misura proprio questa frenata (il **drag factor**), quindi cambiando
 | 1 — Colpi |  |  |  |
 | 2 — Costante |  |  |  |
 | 3 — Intensità |  |  |  |
+| 4 — Damper |  |  | (tabella della prova 4) |
 
 Se è ancora montato il **monitor Concept2 originale**, annota anche i valori che mostra (watt medi, cadenza, drag factor): ci servono per il confronto.
 
-Posizione del damper usata: \_\_\_\_
+Posizione del damper usata nelle prove 1–3: \_\_\_\_
 
-Al termine invia i file delle 3 sessioni (sezione 3) insieme a una foto di questa scheda compilata.
+Al termine invia i file delle 4 sessioni (sezione 3) insieme a una foto di questa scheda compilata.

@@ -9,14 +9,14 @@
 > | Environment PlatformIO | `concept2modelC-esp32c3-super-mini` (sensore su GPIO3, porta `/dev/ttyACM0`) |
 > | Profilo rower | [`src/profiles/concept2modelC.rower-profile.h`](src/profiles/concept2modelC.rower-profile.h) (2 impulsi/giro) |
 > | WebGUI con display stile Concept2 PM | <https://andreac0sta.github.io/ESPRowingMonitor-WebGUI/> — repo `andreac0sta/ESPRowingMonitor-WebGUI`, branch `nuovo-layout` |
-> | Guida per chi collauda | [`docs/guida-collaudo1.1.pdf`](docs/guida-collaudo1.1.pdf) (sorgente [`docs/guida-collaudo.md`](docs/guida-collaudo.md)) |
+> | Guida per chi collauda | [`docs/guida-collaudo1.2.pdf`](docs/guida-collaudo1.2.pdf) (sorgente [`docs/guida-collaudo.md`](docs/guida-collaudo.md)) |
 >
 > Modifiche rispetto all'originale:
 > - fix crash Bluetooth su ESP32-C3 (`lroundl` ricorsivo di newlib → `std::lround`);
 > - log diagnostico del drag factor (`LOG_CALIBRATION`), impostazioni modificabili dalla WebGUI, registrazione dei tempi tra impulsi via Bluetooth;
 > - controllo del MAC prima del flash tolto per il C3 (da ripristinare).
 >
-> Stato (28/12/2026): prime prove sull'ergometro vero (13–17/12). Calcolo di drag, potenza e distanza funzionante quando il numero di impulsi/giro impostato è uguale ai magneti reali (2).
+> Stato (29/12/2026): prime prove sull'ergometro vero (13–17/12 e 29/12). Calcolo di drag, potenza e distanza funzionante quando il numero di impulsi/giro impostato è uguale ai magneti reali (2) e il drag è corretto. Problema aperto: dopo un cambio del damper il drag diventa sbagliato e non si riprende più (vedi sotto). Seconda scheda flashata.
 >
 > **Task list**
 >
@@ -24,7 +24,7 @@
 > - [x] Firmware 7.2.0 su ESP32-C3 #1, crash Bluetooth risolto
 > - [x] Log diagnostico drag factor e registrazione dei tempi tra impulsi via Bluetooth
 > - [x] WebGUI fork con display stile Concept2 PM, pubblicata (7.2.0-lollo.1)
-> - [x] Guida di collaudo 1.1 con QR code
+> - [x] Guida di collaudo 1.2 con QR code e prova del cambio damper
 > - [x] Analisi delle sessioni del 13–17/12
 > - [x] WebGUI aggiornata alle modifiche di Abasz (Angular 22, 7.3.x)
 > - [x] Permesso `workflow` a `gh`, branch firmware `restart` e `sviluppo-lollo` e WebGUI `master` / `nuovo-layout` su GitHub
@@ -50,6 +50,21 @@
 > - [x] **Drag factor visibile.** Aggiunto nel display (7.3.1-lollo.1, 29/12), verificato sul telefono.
 > - [x] **Capire perché si perdono letture.** Fatto il 29/12: 55 sessioni del 13–17/12 rigiocate sul PC con il test e2e del firmware (`test/e2e`, profilo `concept2modelC`). Sulle sessioni del 13/12 i numeri coincidono con quelli del telefono, quindi il test è affidabile. Risultati sotto.
 >
+> - [ ] **Il drag non segue il damper — causa trovata (30/12, simulazione).** Prova del 29/12, confronto con il monitor Concept2: damper 1 drag giusto; damper 5 sbagliato; di nuovo 1 cambia ma resta sbagliato e non si riprende più. Riprodotto con il simulatore software (`test/e2e/sim/`) e il codice vero del firmware (test e2e):
+>   - magneti perfetti o asimmetria fino a 2%: il drag segue il damper al primo colpo (90 → 140 → 90);
+>   - **asimmetria 2,5–3%** (come sul nostro volano): a damper 1 R² 0,83–0,88 → drag scartato; a damper 5 R² 0,90–0,91 → passa (140); tornati a 1 R² di nuovo sotto 0,90 → **drag bloccato a 140**, potenza 234 W invece di 149;
+>   - il drag grezzo resta giusto (88–90) anche quando è scartato: l'asimmetria alterna i tempi corto-lungo e abbassa la R² senza spostare la retta. Con damper basso la retta è più piatta, quindi la R² scende di più;
+>   - il filtro dell'errore ciclico del firmware, fatto per l'asimmetria dei magneti, è spento sotto i 3 impulsi a giro (`src/utils/settings.model.h:19`);
+>   - quando il drag è scartato il firmware usa l'ultimo valido senza segnalarlo.
+>
+>   **1 magnete:** con impostazione 1 nessuna asimmetria, R² 1,000, drag e potenza giusti a ogni damper (90 → 139 → 90, 150 W). Con 1 magnete ma impostazione 2: R² 1,000 ma drag doppio (179 invece di 90, 279 invece di 140 → scartato perché > 250) e potenza circa un quarto. È il caso del 16/12 19:30–19:48 (drag 258). L'impostazione deve sempre corrispondere ai magneti.
+>
+>   Correzioni possibili: (1) magneti esattamente a 180° (asimmetria < 1,5%) oppure un solo magnete con impostazione 1; (2) firmware: per il drag usare il tempo di un giro intero (somma di due impulsi), che annulla l'asimmetria; (3) ripiego: R² minima 0,80 (basta fino a 3%); (4) mostrare nella WebGUI quando il drag è vecchio o scartato e perché. Da provare sul replay prima del flash.
+>
+>   **Correzione applicata (30/12, firmware 7.2.0-lollo.2):** con 2 impulsi a giro la regressione del ritorno usa la somma di due tempi consecutivi (un giro intero) e il doppio dell'angolo (`src/rower/stroke.service.cpp`). Simulatore: drag giusto a ogni damper fino a 6% di asimmetria (R² 1,00). 55 sessioni reali: drag accettati dal 44% al 78% dei colpi, 27 sessioni passano da distanza 0 a una distanza, valori invariati dove il drag era già accettato. Da verificare: in una sessione (16/12 20:38) i colpi passano da 257 a 249. Proposta inviata ad Abász: <https://github.com/Abasz/ESPRowingMonitor/discussions/50>.
+>
+>   **Sensore originale:** il Model C ha 3 magneti di fabbrica nel volano (3 impulsi a giro, a 120°); i 2 magneti li abbiamo aggiunti noi. Con 3 impulsi il filtro dell'errore ciclico di Abász è attivo e la correzione a coppie non serve. Da valutare: sensore Hall davanti ai 3 magneti originali, impostazione 3.
+>
 > Risultati dell'analisi (29/12) e cose da fare:
 > - [ ] **Magneti esattamente opposti (180°).** Il drag si calcola nella fase di ritorno: i tempi tra impulsi devono crescere quasi su una retta, e il firmware accetta il drag solo con R² ≥ 0,90. Se i due magneti non sono opposti i tempi si alternano corto-lungo e l'R² crolla. Differenza tra i magneti sotto 2% → R² 0,98–1,00 (13/12, drag accettato); 2–4% → R² 0,87 (16–17/12, drag spesso scartato); sopra 4% → R² 0,52 (16/12, drag sempre scartato, distanza 0). Riposizionare e rifare una sessione di prova.
 > - [ ] **Impulsi a giro = 2.** Sessioni del 17/12 con impostazione a 3: il telefono segna distanza 0, rigiocate con 2 danno distanza corretta. Il sensore dà sempre 2 impulsi a giro.
@@ -58,11 +73,15 @@
 > - [ ] **Interruzioni Bluetooth da 7 a 163 s (16–17/12):** non spiegabili dal test, i dati non sono arrivati al telefono. Vedi la voce sopra sulla prova con il telefono vicino.
 > - [ ] Solo come ultima risorsa: abbassare `GOODNESS_OF_FIT_THRESHOLD` da 0,90 a 0,80 (fa passare più drag, anche sbagliati).
 >
-> **Nota di progetto: scheda "intelligente", telefono solo display** (proposta del 29/12, da approvare prima di scrivere codice)
+> **Priorità (30/12):** 1) drag che si blocca dopo un cambio damper: riprodurlo sul PC e correggerlo (sbaglia potenza e distanza); 2) interruzioni Bluetooth: prova con il telefono vicino; 3) sessione nella scheda: utile, non urgente.
 >
-> Come funzionano PM5 e sensori di potenza da bici: il calcolo e lo stato dell'allenamento stanno sul dispositivo, il telefono mostra e salva. Se la radio cade, alla riconnessione il display rilegge i totali e non si perde nulla.
+> **Nota di progetto: scheda "intelligente", telefono solo display** (proposta del 29/12, corretta il 30/12; priorità bassa)
 >
-> Oggi la scheda calcola già la fisica (colpi, distanza, potenza, drag, passo istantaneo) e la manda anche sul profilo standard FTMS "Rower Data" (`base-metrics.service.cpp`), con contatori cumulativi. La **sessione** invece la gestisce la WebGUI: avvio/pausa/stop, tempo trascorso, passo medio, proiezione, azzeramento dei contatori, Logbook. Da qui i colpi ereditati e il display fermo durante le interruzioni.
+> Come funzionano PM5 e sensori di potenza da bici: il calcolo e lo stato dell'allenamento stanno sul dispositivo, il telefono mostra e salva. Il PM5 però ha il suo display: se la radio cade, l'allenamento si vede comunque sul monitor.
+>
+> Oggi la scheda calcola già la fisica (colpi, distanza, potenza, drag, passo istantaneo) e la manda anche sul profilo standard FTMS "Rower Data" (`base-metrics.service.cpp`), con contatori cumulativi da quando la scheda è accesa. La **sessione** (il singolo allenamento da Start a Stop) la gestisce la WebGUI: allo Start memorizza i contatori di partenza, poi somma le differenze tra un pacchetto e l'altro (`session-manager.service.ts`, `accumulateSessionMetrics`), tiene il cronometro e decide la pausa.
+>
+> Verificato il 30/12 nel codice: già oggi **metri e colpi non si perdono** durante un'interruzione Bluetooth, perché alla riconnessione la differenza comprende anche il buco. Si perdono: la visualizzazione durante il buco, il lavoro (potenza media) del buco, la pausa automatica durante il buco, tutto l'allenamento se Chrome si chiude, la separazione corretta delle sessioni in alcune riconnessioni (colpi ereditati). La sessione nella scheda risolverebbe questi punti, **non il display fermo durante il buco**: per quello bisogna capire perché il Bluetooth cade.
 >
 > Proposta, in modulo firmware separato per limitare i conflitti con Abasz:
 > 1. Sessione nella scheda: avvio al primo colpo, pausa dopo 5 s senza impulsi, tempo trascorso (senza le pause), totali azzerati a ogni nuova sessione. Nel pacchetto FTMS Rower Data aggiungere i campi standard **Elapsed Time**, **Average Pace**, **Average Power** (oggi mancano).
@@ -70,13 +89,21 @@
 > 3. WebGUI / app Capacitor: mostra i valori ricevuti invece di calcolarli; alla riconnessione riprende dai totali della scheda.
 > 4. Solo se serve: riepilogo o storico delle sessioni nella memoria flash della scheda, scaricabile dal telefono.
 >
-> I tempi tra impulsi restano un flusso diagnostico a parte, per la calibrazione con la scheda collegata al PC. Vantaggi: robusto alle cadute Bluetooth, comportamento standard, app più semplice, possibili app di terzi FTMS. Costo: firmware più lontano dall'originale, WebGUI da adattare.
+> I tempi tra impulsi restano un flusso diagnostico a parte, per la calibrazione con la scheda collegata al PC. Vantaggi: potenza media e pausa corrette anche con interruzioni, allenamento salvato anche se il telefono si spegne, niente colpi ereditati, comportamento standard, app più semplice, possibili app di terzi FTMS. Costo: firmware più lontano dall'originale, WebGUI da adattare.
+>
+> **Idea da valutare: collegamento via cavo USB invece del Bluetooth** (29/12). Il C3 ha la USB seriale integrata e il telefono Android può alimentarlo e leggerlo con un cavo OTG da Chrome (WebUSB o Web Serial, da verificare sul telefono). Pro: niente cadute radio, abbinamento o ricollegamento; tutti i tempi tra impulsi arrivano. Contro: iPhone escluso del tutto (iOS non legge seriali USB generiche), telefono non in carica durante l'allenamento, un cavo dal volano al braccio del monitor, formato dati sulla seriale da creare nel firmware e secondo canale da aggiungere nella WebGUI. Proposta: tenerla come seconda opzione accanto al Bluetooth (palestre, calibrazione), dopo una prova di 10 minuti con una pagina di test; prima capire le interruzioni Bluetooth (prova col telefono vicino) .
 >
 > Come rigiocare una sessione sul PC (serve `g++-14` e CMake ≥ 4):
 > ```bash
 > cmake -S . -B /tmp/build-e2e -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-14 -DCLANG_TIDY_EXE=/bin/true
 > /tmp/build-e2e/test/e2e/build-e2e concept2modelC-esp32c3-super-mini
 > /tmp/build-e2e/test/e2e/e2e_test.out sessione.txt   # un tempo tra impulsi (µs) per riga
+> ```
+>
+> Simulatore software del volano (fisica `J·dω/dt = coppia − k·ω²`, damper che cambia, magneti asimmetrici) per generare dati di prova con il drag vero noto:
+> ```bash
+> python3 test/e2e/sim/simdamper.py volo '{"asym":0.025}' > /tmp/volo.txt   # scenari: volo, pausa, fisso90, fisso140
+> python3 test/e2e/sim/runsim.py /tmp/volo.txt          # colpo per colpo: R², drag grezzo, ok/scartato, drag mostrato, watt
 > ```
 >
 > Il resto di questo file è la documentazione originale di Abasz.
