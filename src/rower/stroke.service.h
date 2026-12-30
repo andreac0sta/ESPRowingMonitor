@@ -78,6 +78,10 @@ class StrokeService final : public IStrokeService
 
     TSLinearSeries deltaTimes = TSLinearSeries(RowerProfile::Defaults::impulseDataArrayLength, Configurations::defaultAllocationCapacity);
     OLSLinearSeries deltaTimesSlopes = OLSLinearSeries(RowerProfile::Defaults::impulseDataArrayLength, Configurations::defaultAllocationCapacity);
+    // Experiment: with 2 impulses/rev regress per-revolution times (sum of 2 consecutive deltas) to cancel magnet asymmetry
+    Configurations::precision previousRecoveryDeltaTime = 0;
+    [[nodiscard]] bool usePairedRecoveryDeltaTimes() const { return machineSettings.impulsesPerRevolution == 2; }
+    [[nodiscard]] Configurations::precision recoveryAngularDisplacement() const { return usePairedRecoveryDeltaTimes() ? 2 * angularDisplacementPerImpulse : angularDisplacementPerImpulse; }
     OLSLinearSeries recoveryDeltaTimes = OLSLinearSeries(0, Configurations::defaultAllocationCapacity, RowerProfile::Defaults::maxDragFactorRecoveryPeriod / RowerProfile::Defaults::rotationDebounceTimeMin / 2);
     TSQuadraticSeries angularDistances = TSQuadraticSeries(RowerProfile::Defaults::impulseDataArrayLength, Configurations::defaultAllocationCapacity);
     CyclicErrorFilter cyclicFilter = CyclicErrorFilter(
